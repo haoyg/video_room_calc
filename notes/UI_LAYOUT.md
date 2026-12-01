@@ -1,5 +1,11 @@
 # HTML Structure & CSS Organization
 
+The resource administration page at `admin/index.html` loads the same
+Momentum tokens, `style.css` and `js/theme.js` as the editor. Buttons use
+the existing `.button` class. Its own stylesheet contains page layout only
+and uses existing theme tokens for its panel. Keep this page aligned with
+the editor rather than introducing a separate visual theme.
+
 A reference for the page structure of `RoomCalculator.html` and the
 layout / styling conventions in `style.css`.
 

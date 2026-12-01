@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <title>Resource administration | Video Room Designer</title>
+  <meta name="theme-color" content="#ffffff">
+  <script src="/js/theme.js"></script>
+  <link rel="stylesheet" href="/assets/momentum-tokens.css">
+  <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/admin/style.css">
 </head>
 <body>
   <main>
-    <p>Video Room Designer</p>
+    <header class="ContainerHeader"><h1>Video Room Designer</h1></header>
     <h1>Resource administration</h1>
     <form id="login" hidden>
       <label for="password">Administrator password</label>
       <input id="password" type="password" autocomplete="current-password" required minlength="16">
-      <button type="submit">Sign in</button>
+      <button class="button" type="submit">Sign in</button>
     </form>
     <section id="session" hidden>
       <h2>Camera drafts</h2>
@@ -33,11 +37,11 @@
         <img id="preview-top" alt="Top view preview" hidden>
         <label>Menu thumbnail, PNG or JPEG, up to 2 MB<input name="thumbnail" type="file" accept="image/png,image/jpeg" required></label>
         <img id="preview-thumbnail" alt="Menu thumbnail preview" hidden>
-        <button type="submit">Save camera draft</button>
+        <button class="button" type="submit">Save camera draft</button>
       </form>
       <ul id="cameras"></ul>
       <a href="/RoomCalculator.html">Open existing editor</a>
-      <button id="logout" type="button">Sign out</button>
+      <button class="button" id="logout" type="button">Sign out</button>
     </section>
     <p id="status" role="status" aria-live="polite">Checking session…</p>
   </main>
