@@ -42,7 +42,16 @@ requires an administrator session and returns no public image URL.
 This is an image and specification preview, not the editor coverage preview.
 Coverage integration remains pending a decision on missing telephoto and
 framing distance parameters. No defaults are inferred for those parameters.
-Drafts do not change the editor catalogue or any calculation. Run
+Drafts do not change the editor catalogue or any calculation.
+Draft editing reuses the camera form and preserves the stable device ID.
+Each save increments `revision`, with legacy records treated as revision 1.
+Updates require the loaded revision, use a per-camera filesystem lock and
+atomically replace the draft. Omitting a new image in the form keeps its
+existing bytes. Published snapshots continue to hold their original copies.
+The revision number detects stale saves; unpublished revision history is
+not stored separately by this local adapter.
+
+Run
 `node --test server/camera-admin.test.mjs` to check draft validation,
 authorization and persistence through a server restart.
 Sessions expire after eight hours and are lost on

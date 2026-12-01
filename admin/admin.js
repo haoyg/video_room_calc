@@ -6,6 +6,7 @@ let previewReleaseId;
 let inspectedReleaseId;
 let releaseToken = null;
 let listedCameraIds = [];
+let editingCamera;
 window.addEventListener('vrd:adminlanguagechange', () => {
     if (!session.hidden) loadCameras();
     if (!session.hidden) loadReleases();
@@ -23,6 +24,7 @@ function show(authenticated) {
     document.getElementById('release-preview').hidden = true;
     document.getElementById('release-cameras').replaceChildren();
     document.getElementById('saved-context').textContent = '';
+    if (!authenticated) resetCameraForm();
     for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
     if (authenticated) { loadCameras(); loadReleases(); }
     else document.getElementById('cameras').replaceChildren();
@@ -62,6 +64,12 @@ async function loadCameras() {
             preview.textContent = window.VRDAdminText('Preview saved draft', '预览已保存草稿');
             preview.addEventListener('click', () => previewCamera(camera.id));
             item.append(preview);
+            const edit = document.createElement('button');
+            edit.type = 'button';
+            edit.className = 'button';
+            edit.textContent = window.VRDAdminText('Edit draft', '编辑草稿');
+            edit.addEventListener('click', () => editCamera(camera.id));
+            item.append(edit);
             return item;
         }));
     } catch (error) { status.textContent = error.message; }
@@ -165,6 +173,41 @@ async function previewCamera(id, releaseId) {
 
 const cameraForm = document.getElementById('camera');
 const imageUrls = new Map();
+function resetCameraForm() {
+    editingCamera = undefined;
+    cameraForm.reset();
+    document.getElementById('edit-context').textContent = '';
+    document.getElementById('cancel-edit').hidden = true;
+    for (const role of ['top', 'thumbnail']) {
+        cameraForm.elements[role].required = true;
+        if (imageUrls.has(role)) URL.revokeObjectURL(imageUrls.get(role));
+        imageUrls.delete(role);
+        document.getElementById('preview-' + role).hidden = true;
+        document.getElementById('preview-' + role).removeAttribute('src');
+    }
+}
+document.getElementById('cancel-edit').addEventListener('click', resetCameraForm);
+async function editCamera(id) {
+    try {
+        const response = await fetch('/api/admin/cameras/' + encodeURIComponent(id), { cache: 'no-store' });
+        if (response.status === 401) { show(false); return; }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        if (session.hidden) return;
+        resetCameraForm();
+        editingCamera = data.camera;
+        for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov']) cameraForm.elements[field].value = editingCamera[field];
+        for (const role of ['top', 'thumbnail']) {
+            cameraForm.elements[role].required = false;
+            const image = editingCamera.images[role];
+            document.getElementById('preview-' + role).src = `data:${image.type};base64,${image.base64}`;
+            document.getElementById('preview-' + role).hidden = false;
+        }
+        document.getElementById('edit-context').textContent = window.VRDAdminText('Editing draft. Leave images unchanged to keep them. Revision: ', '正在编辑草稿。不选择新图片则保留原图。修订号：') + (editingCamera.revision || 1);
+        document.getElementById('cancel-edit').hidden = false;
+        cameraForm.scrollIntoView({ block: 'start' });
+    } catch (error) { status.textContent = error.message; }
+}
 for (const role of ['top', 'thumbnail']) {
     cameraForm.elements[role].addEventListener('change', () => {
         if (imageUrls.has(role)) URL.revokeObjectURL(imageUrls.get(role));
@@ -203,16 +246,14 @@ cameraForm.addEventListener('submit', async event => {
         const data = Object.fromEntries(new FormData(cameraForm));
         for (const field of ['width', 'depth', 'height', 'horizontalFov']) data[field] = Number(data[field]);
         data.images = {};
-        for (const role of ['top', 'thumbnail']) { data.images[role] = await encodeImage(data[role]); delete data[role]; }
-        const response = await fetch('/api/admin/cameras', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+        for (const role of ['top', 'thumbnail']) { data.images[role] = data[role]?.size ? await encodeImage(data[role]) : editingCamera?.images[role]; delete data[role]; }
+        const path = editingCamera ? '/api/admin/cameras/' + encodeURIComponent(editingCamera.id) + '/update' : '/api/admin/cameras';
+        if (editingCamera) data.expectedRevision = editingCamera.revision || 1;
+        const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
         if (response.status === 401) show(false);
         if (!response.ok) throw new Error(result.error);
-        cameraForm.reset();
-        for (const role of ['top', 'thumbnail']) {
-            URL.revokeObjectURL(imageUrls.get(role));
-            document.getElementById('preview-' + role).hidden = true;
-        }
+        resetCameraForm();
         await loadCameras();
         status.textContent = 'Camera draft saved. It has not been published.';
     } catch (error) { status.textContent = error.message; }

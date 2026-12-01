@@ -26,6 +26,7 @@
       <h2>Camera drafts</h2>
       <p>Drafts are private. Saving does not publish a camera or change the editor catalogue.</p>
       <form id="camera">
+        <p id="edit-context"></p>
         <label>Brand<input name="brand" required maxlength="200"></label>
         <label>Model<input name="model" required maxlength="200"></label>
         <label>Fixed picture mode<input name="mode" required maxlength="200" placeholder="Mode as stated in the specification"></label>
@@ -40,6 +41,7 @@
         <label>Menu thumbnail, PNG or JPEG, up to 2 MB<input name="thumbnail" type="file" accept="image/png,image/jpeg" required></label>
         <img id="preview-thumbnail" alt="Menu thumbnail preview" hidden>
         <button class="button" type="submit">Save camera draft</button>
+        <button class="button" id="cancel-edit" type="button" hidden>Cancel draft editing</button>
       </form>
       <ul id="cameras"></ul>
       <section aria-label="Local resource releases">

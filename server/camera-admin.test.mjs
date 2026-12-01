@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -75,10 +75,16 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.deepEqual((await (await request(snapshotCameraPath)).json()).camera.images, camera.images);
         assert.equal((await request(releasePath + '/cameras/' + added.camera.id)).status, 404);
         assert.equal((await request('/api/admin/releases/release_invalid')).status, 404);
-        const draftPath = join(directory, saved.cameras[0].id + '.json');
-        const changedDraft = JSON.parse(await readFile(draftPath, 'utf8'));
-        changedDraft.horizontalFov = 74;
-        await writeFile(draftPath, JSON.stringify(changedDraft));
+        const updatePath = detailPath + '/update';
+        const update = { ...camera, horizontalFov: 74, expectedRevision: 1 };
+        assert.equal((await request(updatePath, update, false)).status, 401);
+        assert.equal((await request(updatePath, update, true, 'https://other.example')).status, 403);
+        assert.equal((await request(updatePath, { ...update, horizontalFov: 180 })).status, 409);
+        const updated = await (await request(updatePath, update)).json();
+        assert.equal(updated.camera.id, saved.cameras[0].id);
+        assert.equal(updated.camera.revision, 2);
+        assert.equal((await request(updatePath, update)).status, 409);
+        assert.deepEqual((await (await request(detailPath)).json()).camera.images, camera.images);
         assert.equal((await (await request(snapshotCameraPath)).json()).camera.horizontalFov, 90);
         assert.equal((await (await request(detailPath)).json()).camera.horizontalFov, 74);
         const releaseList = await (await request('/api/admin/releases')).json();
@@ -90,6 +96,7 @@ test('private camera drafts persist and validate uploads', async () => {
         await start();
         await login();
         assert.equal((await (await request('/api/admin/cameras')).json()).cameras.length, 2);
+        assert.equal((await (await request(detailPath)).json()).camera.revision, 2);
         const afterRestart = await (await request('/api/admin/releases')).json();
         assert.equal(afterRestart.current.releaseId, first.current.releaseId);
         assert.equal(afterRestart.releases.length, 2);

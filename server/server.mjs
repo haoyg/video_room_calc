@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCamera, listCameras, getCamera } from './camera-store.mjs';
+import { createCamera, listCameras, getCamera, updateCamera } from './camera-store.mjs';
 import { listReleases, changeRelease, getRelease } from './resource-releases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -62,9 +62,10 @@ http.createServer(async (req, res) => {
                 const camera = await getCamera(url.pathname.slice('/api/admin/cameras/'.length));
                 return json(res, camera ? 200 : 404, camera ? { camera } : { error: 'Camera not found.' });
             }
-            if (url.pathname === '/api/admin/cameras') {
+            const cameraUpdate = /^\/api\/admin\/cameras\/(vrd_[a-f0-9-]{36})\/update$/.exec(url.pathname);
+            if (url.pathname === '/api/admin/cameras' || cameraUpdate) {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
-                if (req.method === 'GET') return json(res, 200, { cameras: await listCameras() });
+                if (req.method === 'GET' && !cameraUpdate) return json(res, 200, { cameras: await listCameras() });
                 if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
                 if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON required.' });
                 let body = '';
@@ -74,8 +75,8 @@ http.createServer(async (req, res) => {
                 }
                 let data;
                 try { data = JSON.parse(body); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
-                try { return json(res, 201, { camera: await createCamera(data) }); }
-                catch (error) { return json(res, 400, { error: error.message }); }
+                try { return json(res, cameraUpdate ? 200 : 201, { camera: cameraUpdate ? await updateCamera(cameraUpdate[1], data) : await createCamera(data) }); }
+                catch (error) { return json(res, cameraUpdate ? 409 : 400, { error: error.message }); }
             }
             if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
             if (url.pathname === '/api/admin/logout') {

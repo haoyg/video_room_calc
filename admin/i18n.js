@@ -1,5 +1,8 @@
 (() => {
     const translations = {
+        'Cancel draft editing': '取消编辑草稿',
+        'Camera is being updated. Try again.': '摄像机正在更新，请稍后重试。',
+        'Camera changed. Reload the draft before saving.': '草稿已被更新，请重新加载后再保存。',
         'Resource version contents': '资源版本内容',
         'Preview reads the saved snapshot, not the current drafts.': '预览读取此版本保存的快照，不读取当前草稿。',
         'Release not found.': '未找到资源版本。',

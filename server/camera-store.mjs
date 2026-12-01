@@ -1,11 +1,11 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile, open, rename, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 
 const directory = resolve(process.env.VRD_DATA_DIR || '.vrd-data');
 const text = (value, limit = 200) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 
-export async function createCamera(data) {
+function validateCamera(data) {
     if (!data || !text(data.brand) || !text(data.model) || !text(data.mode) || !text(data.source, 2000)) throw new Error('Brand, model, fixed picture mode and specification source are required.');
     let source;
     try { source = new URL(data.source); } catch { throw new Error('Provide an HTTP or HTTPS specification source.'); }
@@ -22,10 +22,34 @@ export async function createCamera(data) {
         if (!bytes.length || bytes.length > 2 * 1024 * 1024 || !(image.type === 'image/png' ? png : jpeg)) throw new Error('Each image must be a PNG or JPEG file, up to 2 MB.');
         images[role] = { type: image.type, base64: bytes.toString('base64') };
     }
-    const camera = { id: 'vrd_' + randomUUID(), status: 'draft', createdAt: new Date().toISOString(), brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, images };
+    return { brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, images };
+}
+
+export async function createCamera(data) {
+    const camera = { ...validateCamera(data), id: 'vrd_' + randomUUID(), revision: 1, status: 'draft', createdAt: new Date().toISOString() };
     await mkdir(directory, { recursive: true });
     await writeFile(resolve(directory, camera.id + '.json'), JSON.stringify(camera), { flag: 'wx' });
     return summary(camera);
+}
+
+export async function updateCamera(id, data) {
+    if (typeof id !== 'string' || !/^vrd_[a-f0-9-]{36}$/.test(id)) throw new Error('Camera not found.');
+    const fields = validateCamera(data);
+    await mkdir(directory, { recursive: true });
+    const lockPath = resolve(directory, id + '.lock');
+    let lock;
+    try { lock = await open(lockPath, 'wx'); }
+    catch (error) { if (error.code === 'EEXIST') throw new Error('Camera is being updated. Try again.'); throw error; }
+    try {
+        const previous = await getCamera(id);
+        if (!previous) throw new Error('Camera not found.');
+        if (data.expectedRevision !== (previous.revision || 1)) throw new Error('Camera changed. Reload the draft before saving.');
+        const camera = { ...fields, id, revision: (previous.revision || 1) + 1, status: 'draft', createdAt: previous.createdAt, updatedAt: new Date().toISOString() };
+        const temporary = resolve(directory, id + '-' + randomUUID() + '.tmp');
+        await writeFile(temporary, JSON.stringify(camera), { flag: 'wx' });
+        await rename(temporary, resolve(directory, id + '.json'));
+        return summary(camera);
+    } finally { await lock.close(); await unlink(lockPath); }
 }
 
 function summary({ images, ...camera }) { return { ...camera, imageRoles: Object.keys(images) }; }
