@@ -21,6 +21,7 @@ const PRECACHE_ASSETS = [
   './js/version.js',
   './js/theme.js',
   './js/uiLanguage.js',
+  './js/uiLanguageExtra.js',
   './js/purify.min.js',
   './js/konva.min.js',
   './js/constants.js',

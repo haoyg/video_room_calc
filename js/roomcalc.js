@@ -3629,7 +3629,7 @@ function confirmCustomSplitViewFromDialog() {
         const dlg = document.getElementById('dialogCustomSplitView');
         if (dlg) dlg.close();
     } else {
-        alert('Please enter a number 25-100');
+        alert(VRC.uiText('Please enter a number 25-100'));
     }
 }
 
@@ -12406,13 +12406,13 @@ function measuringToolOn(event = true) {
     }
 
     if (isSelectingTwoPointsOn && !isMeasuringToolOn && turnOn === true) {
-        alert('Measuring Tool not allowed at this step. Use Select 2 Points button.');
+        alert(VRC.uiText('Measuring Tool not allowed at this step. Use Select 2 Points button.'));
         document.getElementById('measureTool').checked = false;
         return;
     }
 
     if (movingBackgroundImage) {
-        alert('Measuring Tool not allowed at this step. Toggle off Move Room Floor Plan.');
+        alert(VRC.uiText('Measuring Tool not allowed at this step. Toggle off Move Room Floor Plan.'));
         document.getElementById('measureTool').checked = false;
         return;
     }
@@ -13102,7 +13102,7 @@ function updateBackgroundImageScale() {
     if (!konvaBackgroundImageFloor) return;
 
     if (isNaN(measurement) || measurement < 0.1) {
-        alert('Please enter a number larger than 0.1');
+        alert(VRC.uiText('Please enter a number larger than 0.1'));
         return;
     } else {
         let points = distanceLine.points();
@@ -13121,7 +13121,7 @@ function updateBackgroundImageScale() {
         let pointsActualDistance = pixelDistance / scale;
 
         if (pointsActualDistance < 0.05) {
-            alert('Please select two points by dragging the mouse');
+            alert(VRC.uiText('Please select two points by dragging the mouse'));
             return;
         }
 
@@ -20456,11 +20456,13 @@ function createDeviceMenu(parentButton, attributeType) {
 
         let checkedBoxes = document.querySelectorAll('input[name=menuReachItemCheckBox]');
         let checkBoxChecked;
-        if (clearButton.textContent === 'Uncheck All') {
+        if (!clearButton.dataset.nextAction || clearButton.dataset.nextAction === 'uncheck') {
+            clearButton.dataset.nextAction = 'check';
             clearButton.textContent = 'Check All';
             checkBoxChecked = false;
         }
-        else if (clearButton.textContent === 'Check All') {
+        else if (clearButton.dataset.nextAction === 'check') {
+            clearButton.dataset.nextAction = 'uncheck';
             clearButton.textContent = 'Uncheck All';
             checkBoxChecked = true;
         }
@@ -25853,7 +25855,7 @@ function countConsectiveTouches() {
         document.body.style.zoom = "100%";
         toggleSelectPan();
         touchConsecutiveCount = 0;
-        alert('Toggle between Pan & Select activated after 4-6 quick clicks.');
+        alert(VRC.uiText('Toggle between Pan & Select activated after 4-6 quick clicks.'));
     }
     clearTimeout(touchConsectiveCoutTimer);
     touchConsectiveCoutTimer = setTimeout(() => {
@@ -30038,7 +30040,7 @@ function importJson(jsonFile) {
     }
     else {
         console.info('Import: JSON file upload, improper format');
-        alert('Unable to import. Improper JSON format.');
+        alert(VRC.uiText('Unable to import. Improper JSON format.'));
     }
 
     document.getElementById('fileUpload').value = null;

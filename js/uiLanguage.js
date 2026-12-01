@@ -65,20 +65,29 @@
         'Rotate Room Clockwise [ctrl- . ]': '顺时针旋转房间 [ctrl- . ]',
         'Rotate Room Clockwise [ctrl- , ]': '旋转房间 [ctrl- , ]'
     };
+    Object.assign(dictionary, window.VRC_UI_ZH || {});
     const originals = new WeakMap();
     const attributes = new WeakMap();
     const picker = document.getElementById('vrcLanguage');
     let language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
     try { language = localStorage.getItem('vrcLanguage') || language; } catch {}
     if (!['en', 'zh-CN'].includes(language)) language = 'en';
-    const excluded = 'script, style, textarea, option, [contenteditable], #itemId, #itemType, #itemGroup';
+    const excluded = 'script, style, textarea, [contenteditable], #itemId, #itemType, #itemGroup';
     function translated(value) {
         const key = value.trim();
+        if (language === 'zh-CN') {
+            const framing = /^(1|2) person zoom: (.+) to camera$/.exec(key);
+            if (framing) return `${framing[1]} 人构图：距摄像机 ${framing[2]}`;
+        }
         return language === 'zh-CN' && dictionary[key] ? value.replace(key, dictionary[key]) : value;
     }
+    window.VRC.uiText = translated;
     function update() {
         observer.disconnect();
         document.documentElement.lang = language;
+        for (const option of document.querySelectorAll('option')) {
+            if (!option.hasAttribute('value')) option.value = option.textContent;
+        }
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
             const node = walker.currentNode;
@@ -103,6 +112,20 @@
             }
             attributes.set(element, records);
         }
+        for (const input of document.querySelectorAll('input[type=button], input[type=submit]')) {
+            const old = originals.get(input);
+            const original = old && old.rendered === input.value ? old.original : input.value;
+            const rendered = translated(original);
+            input.value = rendered;
+            originals.set(input, { original, rendered });
+        }
+        if (typeof cameraCoverage !== 'undefined') cameraCoverage.find('Text').forEach(node => {
+            const old = originals.get(node);
+            const original = old && old.rendered === node.text() ? old.original : node.text();
+            const rendered = translated(original);
+            if (rendered !== node.text()) node.text(rendered);
+            originals.set(node, { original, rendered });
+        });
         observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label'] });
     }
     const observer = new MutationObserver(update);

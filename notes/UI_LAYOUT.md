@@ -15,9 +15,12 @@ The editor has its own language selector, `vrcLanguage`, and optional
 presentation module `js/uiLanguage.js`. It translates matching UI text,
 tooltips and placeholders without changing input values, device records or
 saved data. English and Simplified Chinese share the same controls and
-theme. Select options retain their existing text and values because some
-editor code relies on them. Canvas text, native browser dialogs and
-unmapped technical help remain in their original language. The language
+theme. Select values remain stable while option labels are translated.
+Options without explicit values receive their original text as the value.
+Camera framing captions and common native alerts are translated. Additional
+strings are maintained in `js/uiLanguageExtra.js`. Device model names, user
+text and unmapped technical help retain their original language. The
+catalogue is incremental, not yet a verified complete translation. Language
 preference is stored locally and follows the browser on first use.
 
 A reference for the page structure of `RoomCalculator.html` and the
