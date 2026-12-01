@@ -1,5 +1,15 @@
 # External Dependencies & Common Issues
 
+## Static editor release package
+
+Run `node scripts/build-static.mjs` to prepare `dist/`. The script copies
+the editor entry, support pages, vendored scripts, assets and licenses.
+It also copies the editor to `index.html` so the site root opens directly
+and retains query parameters. Administration, server source and private
+draft data are not release assets. `dist/` is excluded from Git.
+This package does not run the optional Node administration backend.
+Inspect the package and check it in a browser before each deployment.
+
 A short reference for runtime third-party dependencies and a quick
 troubleshooting cheat sheet.
 
