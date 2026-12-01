@@ -8,6 +8,12 @@ starting. Never put it in a tracked file. The default address is
 `http://127.0.0.1:8787/admin`. `PORT` and `VRD_ORIGIN` must agree when changed.
 The original static editor remains usable without this server.
 
+For local development only, `VRD_LOCAL_ADMIN=1` permits shorter passwords
+when `VRD_ORIGIN` uses HTTP on `127.0.0.1`. Other origins still require
+at least 16 characters. `scripts/start-admin.ps1` loads `.env.local` through
+Node. That optional local configuration file is excluded from Git and the
+static release package. Never copy it into deployed assets.
+
 The administration page supports creating camera drafts with brand, model,
 fixed picture mode, dimensions in millimeters, verified horizontal FOV,
 specification URL and two PNG or JPEG images, each up to 2 MB. Uploaded images

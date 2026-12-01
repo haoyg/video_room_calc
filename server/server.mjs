@@ -8,12 +8,13 @@ import { listReleases, changeRelease, getRelease } from './resource-releases.mjs
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
-if (!password || password.length < 16) throw new Error('Set VRD_ADMIN_PASSWORD to at least 16 characters.');
+const origin = process.env.VRD_ORIGIN || 'http://127.0.0.1:8787';
+const localDevelopment = process.env.VRD_LOCAL_ADMIN === '1' && new URL(origin).protocol === 'http:' && new URL(origin).hostname === '127.0.0.1';
+if (!password || (!localDevelopment && password.length < 16)) throw new Error('Set VRD_ADMIN_PASSWORD to at least 16 characters. Short passwords require explicit loopback development mode.');
 const salt = randomBytes(32);
 const expected = scryptSync(password, salt, 64);
 const sessions = new Map();
 const attempts = new Map();
-const origin = process.env.VRD_ORIGIN || 'http://127.0.0.1:8787';
 const secure = new URL(origin).protocol === 'https:';
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 

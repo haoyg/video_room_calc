@@ -9,11 +9,12 @@ import { randomBytes } from 'node:crypto';
 
 test('private camera drafts persist and validate uploads', async () => {
     const directory = await mkdtemp(join(tmpdir(), 'vrd-cameras-'));
-    const password = randomBytes(24).toString('hex');
+    const localTest = process.env.VRD_TEST_LOCAL_ADMIN === '1';
+    const password = localTest ? 'admin' : randomBytes(24).toString('hex');
     const origin = 'http://127.0.0.1:8791';
     let server;
     async function start() {
-        server = spawn(process.execPath, ['server/server.mjs'], { env: { ...process.env, VRD_ADMIN_PASSWORD: password, VRD_DATA_DIR: directory, PORT: '8791', VRD_ORIGIN: origin }, stdio: ['ignore', 'pipe', 'pipe'] });
+        server = spawn(process.execPath, ['server/server.mjs'], { env: { ...process.env, VRD_LOCAL_ADMIN: localTest ? '1' : '0', VRD_ADMIN_PASSWORD: password, VRD_DATA_DIR: directory, PORT: '8791', VRD_ORIGIN: origin }, stdio: ['ignore', 'pipe', 'pipe'] });
         await Promise.race([once(server.stdout, 'data'), once(server, 'exit').then(() => { throw new Error('Server exited before starting.'); })]);
     }
     async function stop() { const exited = once(server, 'exit'); server.kill(); await exited; }

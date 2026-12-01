@@ -5,3 +5,4 @@
 .vrd-data/
 dist/
 .wrangler/
+.env.local
