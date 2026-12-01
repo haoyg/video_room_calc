@@ -48,9 +48,15 @@
         <button class="button" id="publish-resources" type="button">Publish listed cameras locally</button>
         <p id="current-release"></p>
         <ul id="releases"></ul>
+        <section id="release-preview" hidden aria-label="Resource version contents">
+          <h3 id="release-preview-title"></h3>
+          <p>Preview reads the saved snapshot, not the current drafts.</p>
+          <ul id="release-cameras"></ul>
+        </section>
       </section>
       <section id="saved-preview" hidden aria-label="Saved camera preview">
         <h2 id="saved-title"></h2>
+        <p id="saved-context"></p>
         <p id="saved-specifications"></p>
         <p id="saved-source"></p>
         <figure><img id="saved-top" alt="Saved top view"><figcaption>Top view</figcaption></figure>

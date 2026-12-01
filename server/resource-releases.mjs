@@ -16,6 +16,10 @@ async function readRelease(id) {
     if (release.hash !== createHash('sha256').update(JSON.stringify(release.cameras)).digest('hex')) throw new Error('Release integrity check failed.');
     return release;
 }
+export async function getRelease(id) {
+    try { return await readRelease(id); }
+    catch (error) { if (error.code === 'ENOENT' || error.message === 'Invalid release.') return null; throw error; }
+}
 function summary({ cameras, ...release }) { return { ...release, cameraCount: cameras.length }; }
 export async function listReleases() {
     await mkdir(directory, { recursive: true });

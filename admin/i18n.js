@@ -1,5 +1,8 @@
 (() => {
     const translations = {
+        'Resource version contents': '资源版本内容',
+        'Preview reads the saved snapshot, not the current drafts.': '预览读取此版本保存的快照，不读取当前草稿。',
+        'Release not found.': '未找到资源版本。',
         'Local resource releases': '本地资源版本',
         'Creates a private resource snapshot. This does not deploy the website or change its editor catalogue.': '创建私有资源快照，不会部署网站，也不会更改编辑器设备目录。',
         'Publish listed cameras locally': '将列表中的摄像机发布为本地资源版本',

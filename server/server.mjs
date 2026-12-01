@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCamera, listCameras, getCamera } from './camera-store.mjs';
-import { listReleases, changeRelease } from './resource-releases.mjs';
+import { listReleases, changeRelease, getRelease } from './resource-releases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -31,6 +31,20 @@ http.createServer(async (req, res) => {
             const valid = sessions.get(token) > Date.now();
             for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
             if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (req.method === 'GET' && url.pathname.startsWith('/api/admin/releases/')) {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                const match = /^\/api\/admin\/releases\/(release_[a-f0-9-]{36})(?:\/cameras\/(vrd_[a-f0-9-]{36}))?$/.exec(url.pathname);
+                if (!match) return json(res, 404, { error: 'Release not found.' });
+                let release;
+                try { release = await getRelease(match[1]); }
+                catch { return json(res, 409, { error: 'Release integrity check failed.' }); }
+                if (!release) return json(res, 404, { error: 'Release not found.' });
+                if (match[2]) {
+                    const camera = release.cameras.find(camera => camera.id === match[2]);
+                    return json(res, camera ? 200 : 404, camera ? { camera, releaseId: release.id } : { error: 'Camera not found.' });
+                }
+                return json(res, 200, { release: { ...release, cameras: release.cameras.map(({ images, ...camera }) => ({ ...camera, imageRoles: Object.keys(images) })) } });
+            }
             if (['/api/admin/releases', '/api/admin/releases/publish', '/api/admin/releases/rollback'].includes(url.pathname)) {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
                 if (req.method === 'GET' && url.pathname === '/api/admin/releases') return json(res, 200, await listReleases());

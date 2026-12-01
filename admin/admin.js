@@ -2,12 +2,15 @@ const login = document.getElementById('login');
 const session = document.getElementById('session');
 const status = document.getElementById('status');
 let previewId;
+let previewReleaseId;
+let inspectedReleaseId;
 let releaseToken = null;
 let listedCameraIds = [];
 window.addEventListener('vrd:adminlanguagechange', () => {
     if (!session.hidden) loadCameras();
     if (!session.hidden) loadReleases();
-    if (previewId && !session.hidden) previewCamera(previewId);
+    if (inspectedReleaseId && !session.hidden) inspectRelease(inspectedReleaseId);
+    if (previewId && !session.hidden) previewCamera(previewId, previewReleaseId);
 });
 function show(authenticated) {
     login.hidden = authenticated;
@@ -15,6 +18,11 @@ function show(authenticated) {
     status.textContent = '';
     document.getElementById('saved-preview').hidden = true;
     previewId = undefined;
+    previewReleaseId = undefined;
+    inspectedReleaseId = undefined;
+    document.getElementById('release-preview').hidden = true;
+    document.getElementById('release-cameras').replaceChildren();
+    document.getElementById('saved-context').textContent = '';
     for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
     if (authenticated) { loadCameras(); loadReleases(); }
     else document.getElementById('cameras').replaceChildren();
@@ -78,6 +86,12 @@ async function loadReleases() {
             button.disabled = release.id === data.current.releaseId;
             button.addEventListener('click', () => releaseAction('rollback', { targetId: release.id }, button));
             item.append(button);
+            const inspect = document.createElement('button');
+            inspect.type = 'button';
+            inspect.className = 'button';
+            inspect.textContent = window.VRDAdminText('Preview this release', '预览此资源版本');
+            inspect.addEventListener('click', () => inspectRelease(release.id));
+            item.append(inspect);
             return item;
         }));
     } catch (error) { status.textContent = error.message; }
@@ -97,19 +111,48 @@ async function releaseAction(action, data, button) {
 }
 document.getElementById('publish-resources').addEventListener('click', event => releaseAction('publish', { cameraIds: listedCameraIds }, event.currentTarget));
 
-async function previewCamera(id) {
+async function inspectRelease(id) {
+    const panel = document.getElementById('release-preview');
+    panel.hidden = true;
+    try {
+        const response = await fetch('/api/admin/releases/' + encodeURIComponent(id), { cache: 'no-store' });
+        if (response.status === 401) { show(false); return; }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        if (session.hidden) return;
+        inspectedReleaseId = id;
+        document.getElementById('release-preview-title').textContent = window.VRDAdminText('Resource version: ', '资源版本：') + id;
+        document.getElementById('release-cameras').replaceChildren(...data.release.cameras.map(camera => {
+            const item = document.createElement('li');
+            item.textContent = `${camera.brand} ${camera.model} · ${camera.horizontalFov}° · ${camera.width} × ${camera.depth} × ${camera.height} mm`;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'button';
+            button.textContent = window.VRDAdminText('Preview camera in this release', '预览此版本中的摄像机');
+            button.addEventListener('click', () => previewCamera(camera.id, id));
+            item.append(button);
+            return item;
+        }));
+        panel.hidden = false;
+    } catch (error) { status.textContent = error.message; }
+}
+
+async function previewCamera(id, releaseId) {
     const panel = document.getElementById('saved-preview');
     panel.hidden = true;
     try {
-        const response = await fetch('/api/admin/cameras/' + encodeURIComponent(id), { cache: 'no-store' });
+        const path = releaseId ? '/api/admin/releases/' + encodeURIComponent(releaseId) + '/cameras/' : '/api/admin/cameras/';
+        const response = await fetch(path + encodeURIComponent(id), { cache: 'no-store' });
         if (response.status === 401) { show(false); return; }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         const camera = data.camera;
         if (session.hidden) return;
         previewId = id;
+        previewReleaseId = releaseId;
+        document.getElementById('saved-context').textContent = releaseId ? window.VRDAdminText('Saved snapshot: ', '已保存快照：') + releaseId : window.VRDAdminText('Camera draft', '摄像机草稿');
         document.getElementById('saved-title').textContent = camera.brand + ' ' + camera.model;
-        document.getElementById('saved-specifications').textContent = window.VRDAdminText(`${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}. Draft.`, `${camera.width} × ${camera.depth} × ${camera.height} 毫米（宽 × 深 × 高）。水平视场角 ${camera.horizontalFov}°。模式：${camera.mode}。草稿。`);
+        document.getElementById('saved-specifications').textContent = window.VRDAdminText(`${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}.`, `${camera.width} × ${camera.depth} × ${camera.height} 毫米（宽 × 深 × 高）。水平视场角 ${camera.horizontalFov}°。模式：${camera.mode}。`);
         document.getElementById('saved-source').textContent = window.VRDAdminText('Specification source: ', '规格来源：') + camera.source;
         for (const role of ['top', 'thumbnail']) {
             const image = camera.images[role];

@@ -25,6 +25,11 @@ an operator must confirm no server operation remains before removing it.
 The token prevents an old browser tab from replacing a newer selection.
 These snapshots are not yet integrated with the public editor or deployment.
 There is no production resource release or editor coverage preview yet.
+Each historical release can be inspected in the administration page. Its
+camera list and individual image previews are read from the verified snapshot,
+not from the current draft files. Both endpoints require administrator
+authentication. The list omits image bytes and loads one camera's images on
+demand. Previewing a snapshot does not change the current release pointer.
 Saved drafts can be opened in the administration page to inspect stored
 dimensions, picture mode, source and both uploaded images. The detail API
 requires an administrator session and returns no public image URL.
