@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCamera, listCameras, getCamera } from './camera-store.mjs';
+import { listReleases, changeRelease } from './resource-releases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -30,6 +31,17 @@ http.createServer(async (req, res) => {
             const valid = sessions.get(token) > Date.now();
             for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
             if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (['/api/admin/releases', '/api/admin/releases/publish', '/api/admin/releases/rollback'].includes(url.pathname)) {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                if (req.method === 'GET' && url.pathname === '/api/admin/releases') return json(res, 200, await listReleases());
+                if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
+                if (!['/api/admin/releases/publish', '/api/admin/releases/rollback'].includes(url.pathname)) return json(res, 405, { error: 'Method not allowed.' });
+                if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON required.' });
+                let body = '';
+                for await (const chunk of req) { body += chunk; if (body.length > 16384) return json(res, 413, { error: 'Request too large.' }); }
+                try { return json(res, 200, await changeRelease(url.pathname.endsWith('/publish') ? 'publish' : 'rollback', JSON.parse(body))); }
+                catch (error) { return json(res, 409, { error: error.message }); }
+            }
             if (req.method === 'GET' && url.pathname.startsWith('/api/admin/cameras/')) {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
                 const camera = await getCamera(url.pathname.slice('/api/admin/cameras/'.length));

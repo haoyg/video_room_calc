@@ -2,8 +2,11 @@ const login = document.getElementById('login');
 const session = document.getElementById('session');
 const status = document.getElementById('status');
 let previewId;
+let releaseToken = null;
+let listedCameraIds = [];
 window.addEventListener('vrd:adminlanguagechange', () => {
     if (!session.hidden) loadCameras();
+    if (!session.hidden) loadReleases();
     if (previewId && !session.hidden) previewCamera(previewId);
 });
 function show(authenticated) {
@@ -13,8 +16,9 @@ function show(authenticated) {
     document.getElementById('saved-preview').hidden = true;
     previewId = undefined;
     for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
-    if (authenticated) loadCameras();
+    if (authenticated) { loadCameras(); loadReleases(); }
     else document.getElementById('cameras').replaceChildren();
+    if (!authenticated) { document.getElementById('releases').replaceChildren(); document.getElementById('current-release').textContent = ''; listedCameraIds = []; releaseToken = null; }
 }
 fetch('/api/admin/session', { cache: 'no-store' })
     .then(response => response.json()).then(data => show(data.authenticated === true))
@@ -39,6 +43,8 @@ async function loadCameras() {
         if (response.status === 401) { show(false); return; }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
+        if (session.hidden) return;
+        listedCameraIds = data.cameras.map(camera => camera.id);
         document.getElementById('cameras').replaceChildren(...data.cameras.map(camera => {
             const item = document.createElement('li');
             item.textContent = window.VRDAdminText(`${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`, `${camera.brand} ${camera.model}，水平视场角 ${camera.horizontalFov}°，${camera.mode}，草稿`);
@@ -52,6 +58,44 @@ async function loadCameras() {
         }));
     } catch (error) { status.textContent = error.message; }
 }
+
+async function loadReleases() {
+    try {
+        const response = await fetch('/api/admin/releases', { cache: 'no-store' });
+        if (response.status === 401) { show(false); return; }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        if (session.hidden) return;
+        releaseToken = data.current.token;
+        document.getElementById('current-release').textContent = window.VRDAdminText('Current release: ', '当前资源版本：') + (data.current.releaseId || window.VRDAdminText('None', '无'));
+        document.getElementById('releases').replaceChildren(...data.releases.map(release => {
+            const item = document.createElement('li');
+            item.textContent = `${release.createdAt} · ${release.cameraCount} · ${release.id}`;
+            const button = document.createElement('button');
+            button.className = 'button';
+            button.type = 'button';
+            button.textContent = window.VRDAdminText('Restore this release', '恢复此资源版本');
+            button.disabled = release.id === data.current.releaseId;
+            button.addEventListener('click', () => releaseAction('rollback', { targetId: release.id }, button));
+            item.append(button);
+            return item;
+        }));
+    } catch (error) { status.textContent = error.message; }
+}
+
+async function releaseAction(action, data, button) {
+    button.disabled = true;
+    try {
+        const response = await fetch('/api/admin/releases/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, expectedToken: releaseToken }) });
+        const result = await response.json();
+        if (response.status === 401) show(false);
+        if (!response.ok) throw new Error(result.error);
+        await loadReleases();
+        status.textContent = window.VRDAdminText('Local resource release updated. Website unchanged.', '本地资源版本已更新，线上网站未改变。');
+    } catch (error) { status.textContent = error.message; await loadReleases(); }
+    finally { button.disabled = false; }
+}
+document.getElementById('publish-resources').addEventListener('click', event => releaseAction('publish', { cameraIds: listedCameraIds }, event.currentTarget));
 
 async function previewCamera(id) {
     const panel = document.getElementById('saved-preview');

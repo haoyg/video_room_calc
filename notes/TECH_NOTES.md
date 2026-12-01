@@ -16,7 +16,15 @@ can be inspected before saving. Drafts persist as private JSON files under
 can select a persistent directory outside the public web root. This local
 storage adapter is not yet the versioned production database from the plan.
 Draft list and creation endpoints require server authenticated sessions.
-Resource releases, editor preview and rollback are not implemented yet.
+Local resource release and rollback are available in the administration page.
+They store private immutable snapshots with embedded camera images, a format
+version and a SHA-256 integrity hash. A local current pointer is replaced
+atomically after snapshot verification. A filesystem lock and current token
+reject concurrent or stale writes. A crash can leave `publish.lock` behind;
+an operator must confirm no server operation remains before removing it.
+The token prevents an old browser tab from replacing a newer selection.
+These snapshots are not yet integrated with the public editor or deployment.
+There is no production resource release or editor coverage preview yet.
 Saved drafts can be opened in the administration page to inspect stored
 dimensions, picture mode, source and both uploaded images. The detail API
 requires an administrator session and returns no public image URL.

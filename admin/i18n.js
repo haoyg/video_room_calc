@@ -1,5 +1,15 @@
 (() => {
     const translations = {
+        'Local resource releases': '本地资源版本',
+        'Creates a private resource snapshot. This does not deploy the website or change its editor catalogue.': '创建私有资源快照，不会部署网站，也不会更改编辑器设备目录。',
+        'Publish listed cameras locally': '将列表中的摄像机发布为本地资源版本',
+        'Current release token is required.': '缺少当前资源版本标识。',
+        'Another release operation is in progress.': '另一个资源版本操作正在进行。',
+        'Release changed. Refresh before trying again.': '资源版本已变化，请刷新后重试。',
+        'Select between 1 and 100 unique cameras.': '请选择 1 至 100 个不重复的摄像机。',
+        'Invalid release.': '资源版本无效。',
+        'Incompatible release format.': '资源版本格式不兼容。',
+        'Release integrity check failed.': '资源版本完整性检查失败。',
         'Resource administration | Video Room Designer': '资源管理 | Video Room Designer',
         'Resource administration': '资源管理',
         'Administrator password': '管理员密码',
