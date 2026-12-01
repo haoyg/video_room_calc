@@ -1,0 +1,105 @@
+(() => {
+    const translations = {
+        'Resource administration | Video Room Designer': '资源管理 | Video Room Designer',
+        'Resource administration': '资源管理',
+        'Administrator password': '管理员密码',
+        'Sign in': '登录',
+        'Sign out': '退出登录',
+        'Camera drafts': '摄像机草稿',
+        'Drafts are private. Saving does not publish a camera or change the editor catalogue.': '草稿仅管理员可见。保存不会发布摄像机，也不会更改编辑器设备目录。',
+        'Brand': '品牌',
+        'Model': '型号',
+        'Fixed picture mode': '固定画面模式',
+        'Mode as stated in the specification': '填写规格书中注明的模式',
+        'Width (mm)': '宽度（毫米）',
+        'Depth (mm)': '深度（毫米）',
+        'Height (mm)': '高度（毫米）',
+        'Verified horizontal FOV (degrees)': '已核验的水平视场角（度）',
+        'Use a verified horizontal angle for a fixed picture mode. Do not enter diagonal FOV or PTZ movement range.': '请填写固定画面模式下已核验的水平角度。不要填写对角视场角或云台转动范围。',
+        'Specification source URL': '规格来源链接',
+        'Top view image, PNG or JPEG, up to 2 MB': '俯视图，PNG 或 JPEG，最大 2 MB',
+        'Menu thumbnail, PNG or JPEG, up to 2 MB': '菜单缩略图，PNG 或 JPEG，最大 2 MB',
+        'Top view preview': '俯视图预览',
+        'Menu thumbnail preview': '菜单缩略图预览',
+        'Saved camera preview': '已保存的摄像机预览',
+        'Saved top view': '已保存的俯视图',
+        'Saved menu thumbnail': '已保存的菜单缩略图',
+        'Top view': '俯视图',
+        'Menu thumbnail': '菜单缩略图',
+        'Save camera draft': '保存摄像机草稿',
+        'Preview saved draft': '预览已保存草稿',
+        'Coverage preview is pending confirmation of the parameters required by the existing editor. No coverage result is calculated here.': '覆盖预览需先确认现有编辑器所需的参数。此处不计算覆盖结果。',
+        'Open existing editor': '打开原编辑器',
+        'Checking session…': '正在检查登录状态…',
+        'Saving draft…': '正在保存草稿…',
+        'Camera draft saved. It has not been published.': '摄像机草稿已保存，尚未发布。',
+        'Unable to connect to the administration server.': '无法连接管理服务。',
+        'Unable to sign out.': '无法退出登录。',
+        'Choose a PNG or JPEG image up to 2 MB.': '请选择不超过 2 MB 的 PNG 或 JPEG 图片。',
+        'Unable to read image.': '无法读取图片。',
+        'Invalid password.': '密码错误。',
+        'Sign in required.': '请先登录。',
+        'Too many attempts. Try again in 10 minutes.': '尝试次数过多，请在 10 分钟后重试。',
+        'Request origin is not allowed.': '不允许此请求来源。',
+        'JSON required.': '请求必须使用 JSON 格式。',
+        'Invalid JSON.': 'JSON 格式无效。',
+        'Upload too large.': '上传内容过大。',
+        'Request too large.': '请求内容过大。',
+        'Camera not found.': '未找到摄像机。',
+        'Unable to process request.': '无法处理请求。',
+        'Not found.': '未找到资源。',
+        'Method not allowed.': '不允许此请求方法。',
+        'Brand, model, fixed picture mode and specification source are required.': '请填写品牌、型号、固定画面模式及规格来源。',
+        'Provide an HTTP or HTTPS specification source.': '请提供 HTTP 或 HTTPS 规格来源链接。',
+        'Dimensions must be positive millimeters, up to 10000.': '尺寸必须为正数，单位为毫米，最大 10000。',
+        'Provide a verified horizontal FOV between 0 and 180 degrees.': '请提供大于 0 度且小于 180 度的已核验水平视场角。',
+        'Both images must be PNG or JPEG.': '两张图片都必须为 PNG 或 JPEG 格式。',
+        'Each image must be a PNG or JPEG file, up to 2 MB.': '每张图片必须为 PNG 或 JPEG 文件，最大 2 MB。',
+        'Failed to fetch': '网络请求失败，请检查管理服务连接。'
+    };
+    const originals = new WeakMap();
+    const selector = document.getElementById('language');
+    let language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+    try { language = localStorage.getItem('vrdAdminLanguage') || language; } catch {}
+    if (!['zh-CN', 'en'].includes(language)) language = 'en';
+    function translate(value) {
+        const trimmed = value.trim();
+        return translations[trimmed] ? value.replace(trimmed, translations[trimmed]) : value;
+    }
+    function apply() {
+        observer.disconnect();
+        document.documentElement.lang = language;
+        document.title = language === 'zh-CN' ? translations['Resource administration | Video Room Designer'] : 'Resource administration | Video Room Designer';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            if (['SCRIPT', 'STYLE', 'OPTION'].includes(node.parentElement?.tagName)) continue;
+            if (node.parentElement?.closest('#saved-title, #saved-specifications, #saved-source, #cameras')) continue;
+            const record = originals.get(node);
+            const original = record && node.nodeValue === record.rendered ? record.original : node.nodeValue;
+            const rendered = language === 'zh-CN' ? translate(original) : original;
+            node.nodeValue = rendered;
+            originals.set(node, { original, rendered });
+        }
+        for (const element of document.querySelectorAll('[placeholder], [alt], [aria-label]')) {
+            for (const attribute of ['placeholder', 'alt', 'aria-label']) {
+                if (!element.hasAttribute(attribute)) continue;
+                const key = 'data-en-' + attribute;
+                if (!element.hasAttribute(key)) element.setAttribute(key, element.getAttribute(attribute));
+                const original = element.getAttribute(key);
+                element.setAttribute(attribute, language === 'zh-CN' ? translate(original) : original);
+            }
+        }
+        observer.observe(document.body, { subtree: true, childList: true, characterData: true });
+    }
+    const observer = new MutationObserver(apply);
+    window.VRDAdminText = (en, zh) => language === 'zh-CN' ? zh : en;
+    selector.value = language;
+    selector.addEventListener('change', () => {
+        language = selector.value;
+        try { localStorage.setItem('vrdAdminLanguage', language); } catch {}
+        apply();
+        window.dispatchEvent(new Event('vrd:adminlanguagechange'));
+    });
+    apply();
+})();

@@ -1,11 +1,17 @@
 const login = document.getElementById('login');
 const session = document.getElementById('session');
 const status = document.getElementById('status');
+let previewId;
+window.addEventListener('vrd:adminlanguagechange', () => {
+    if (!session.hidden) loadCameras();
+    if (previewId && !session.hidden) previewCamera(previewId);
+});
 function show(authenticated) {
     login.hidden = authenticated;
     session.hidden = !authenticated;
     status.textContent = '';
     document.getElementById('saved-preview').hidden = true;
+    previewId = undefined;
     for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
     if (authenticated) loadCameras();
     else document.getElementById('cameras').replaceChildren();
@@ -35,11 +41,11 @@ async function loadCameras() {
         if (!response.ok) throw new Error(data.error);
         document.getElementById('cameras').replaceChildren(...data.cameras.map(camera => {
             const item = document.createElement('li');
-            item.textContent = `${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`;
+            item.textContent = window.VRDAdminText(`${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`, `${camera.brand} ${camera.model}，水平视场角 ${camera.horizontalFov}°，${camera.mode}，草稿`);
             const preview = document.createElement('button');
             preview.type = 'button';
             preview.className = 'button';
-            preview.textContent = 'Preview saved draft';
+            preview.textContent = window.VRDAdminText('Preview saved draft', '预览已保存草稿');
             preview.addEventListener('click', () => previewCamera(camera.id));
             item.append(preview);
             return item;
@@ -57,9 +63,10 @@ async function previewCamera(id) {
         if (!response.ok) throw new Error(data.error);
         const camera = data.camera;
         if (session.hidden) return;
+        previewId = id;
         document.getElementById('saved-title').textContent = camera.brand + ' ' + camera.model;
-        document.getElementById('saved-specifications').textContent = `${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}. Draft.`;
-        document.getElementById('saved-source').textContent = 'Specification source: ' + camera.source;
+        document.getElementById('saved-specifications').textContent = window.VRDAdminText(`${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}. Draft.`, `${camera.width} × ${camera.depth} × ${camera.height} 毫米（宽 × 深 × 高）。水平视场角 ${camera.horizontalFov}°。模式：${camera.mode}。草稿。`);
+        document.getElementById('saved-source').textContent = window.VRDAdminText('Specification source: ', '规格来源：') + camera.source;
         for (const role of ['top', 'thumbnail']) {
             const image = camera.images[role];
             document.getElementById('saved-' + role).src = `data:${image.type};base64,${image.base64}`;

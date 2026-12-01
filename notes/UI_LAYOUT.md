@@ -5,6 +5,11 @@ Momentum tokens, `style.css` and `js/theme.js` as the editor. Buttons use
 the existing `.button` class. Its own stylesheet contains page layout only
 and uses existing theme tokens for its panel. Keep this page aligned with
 the editor rather than introducing a separate visual theme.
+The administration language selector supports Simplified Chinese and English.
+It remembers `vrdAdminLanguage` locally and otherwise follows the browser
+language. Translation covers form labels, draft summaries, previews and known
+API errors. User entered device names, specifications and URLs are preserved.
+The editor itself is not translated by this administration module.
 
 A reference for the page structure of `RoomCalculator.html` and the
 layout / styling conventions in `style.css`.
