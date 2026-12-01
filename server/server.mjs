@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCamera, listCameras } from './camera-store.mjs';
+import { createCamera, listCameras, getCamera } from './camera-store.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -30,6 +30,11 @@ http.createServer(async (req, res) => {
             const valid = sessions.get(token) > Date.now();
             for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
             if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (req.method === 'GET' && url.pathname.startsWith('/api/admin/cameras/')) {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                const camera = await getCamera(url.pathname.slice('/api/admin/cameras/'.length));
+                return json(res, camera ? 200 : 404, camera ? { camera } : { error: 'Camera not found.' });
+            }
             if (url.pathname === '/api/admin/cameras') {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
                 if (req.method === 'GET') return json(res, 200, { cameras: await listCameras() });

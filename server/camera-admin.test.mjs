@@ -45,6 +45,11 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal(saved.cameras[0].status, 'draft');
         assert.deepEqual(saved.cameras[0].imageRoles, ['top', 'thumbnail']);
         assert.equal(saved.cameras[0].images, undefined);
+        const detailPath = '/api/admin/cameras/' + saved.cameras[0].id;
+        assert.equal((await request(detailPath, null, false)).status, 401);
+        const detail = await (await request(detailPath)).json();
+        assert.deepEqual(detail.camera.images, camera.images);
+        assert.equal((await request('/api/admin/cameras/vrd_invalid')).status, 404);
         const [file] = await readdir(directory);
         assert.equal((await request('/.vrd-data/' + file)).status, 404);
         await stop();

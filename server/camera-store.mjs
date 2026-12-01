@@ -30,6 +30,12 @@ export async function createCamera(data) {
 
 function summary({ images, ...camera }) { return { ...camera, imageRoles: Object.keys(images) }; }
 
+export async function getCamera(id) {
+    if (!/^vrd_[a-f0-9-]{36}$/.test(id)) return null;
+    try { return JSON.parse(await readFile(resolve(directory, id + '.json'), 'utf8')); }
+    catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+
 export async function listCameras() {
     const { readdir } = await import('node:fs/promises');
     let files;

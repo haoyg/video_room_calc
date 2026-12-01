@@ -17,6 +17,12 @@ can select a persistent directory outside the public web root. This local
 storage adapter is not yet the versioned production database from the plan.
 Draft list and creation endpoints require server authenticated sessions.
 Resource releases, editor preview and rollback are not implemented yet.
+Saved drafts can be opened in the administration page to inspect stored
+dimensions, picture mode, source and both uploaded images. The detail API
+requires an administrator session and returns no public image URL.
+This is an image and specification preview, not the editor coverage preview.
+Coverage integration remains pending a decision on missing telephoto and
+framing distance parameters. No defaults are inferred for those parameters.
 Drafts do not change the editor catalogue or any calculation. Run
 `node --test server/camera-admin.test.mjs` to check draft validation,
 authorization and persistence through a server restart.

@@ -5,6 +5,8 @@ function show(authenticated) {
     login.hidden = authenticated;
     session.hidden = !authenticated;
     status.textContent = '';
+    document.getElementById('saved-preview').hidden = true;
+    for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
     if (authenticated) loadCameras();
     else document.getElementById('cameras').replaceChildren();
 }
@@ -34,8 +36,36 @@ async function loadCameras() {
         document.getElementById('cameras').replaceChildren(...data.cameras.map(camera => {
             const item = document.createElement('li');
             item.textContent = `${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`;
+            const preview = document.createElement('button');
+            preview.type = 'button';
+            preview.className = 'button';
+            preview.textContent = 'Preview saved draft';
+            preview.addEventListener('click', () => previewCamera(camera.id));
+            item.append(preview);
             return item;
         }));
+    } catch (error) { status.textContent = error.message; }
+}
+
+async function previewCamera(id) {
+    const panel = document.getElementById('saved-preview');
+    panel.hidden = true;
+    try {
+        const response = await fetch('/api/admin/cameras/' + encodeURIComponent(id), { cache: 'no-store' });
+        if (response.status === 401) { show(false); return; }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        const camera = data.camera;
+        if (session.hidden) return;
+        document.getElementById('saved-title').textContent = camera.brand + ' ' + camera.model;
+        document.getElementById('saved-specifications').textContent = `${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}. Draft.`;
+        document.getElementById('saved-source').textContent = 'Specification source: ' + camera.source;
+        for (const role of ['top', 'thumbnail']) {
+            const image = camera.images[role];
+            document.getElementById('saved-' + role).src = `data:${image.type};base64,${image.base64}`;
+        }
+        panel.hidden = false;
+        panel.scrollIntoView({ block: 'start', behavior: 'auto' });
     } catch (error) { status.textContent = error.message; }
 }
 
