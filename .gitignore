@@ -2,3 +2,4 @@
 .cursor/
 .vscode/
 .claude/launch.json
+.vrd-data/

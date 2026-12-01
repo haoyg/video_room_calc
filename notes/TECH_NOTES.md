@@ -8,9 +8,19 @@ starting. Never put it in a tracked file. The default address is
 `http://127.0.0.1:8787/admin`. `PORT` and `VRD_ORIGIN` must agree when changed.
 The original static editor remains usable without this server.
 
-This increment provides administrator sign in, session verification and
-sign out only. Camera editing, uploads, resource releases and rollback are
-not implemented yet. Sessions expire after eight hours and are lost on
+The administration page supports creating camera drafts with brand, model,
+fixed picture mode, dimensions in millimeters, verified horizontal FOV,
+specification URL and two PNG or JPEG images, each up to 2 MB. Uploaded images
+can be inspected before saving. Drafts persist as private JSON files under
+`.vrd-data/`, excluded from Git and the server static allowlist. `VRD_DATA_DIR`
+can select a persistent directory outside the public web root. This local
+storage adapter is not yet the versioned production database from the plan.
+Draft list and creation endpoints require server authenticated sessions.
+Resource releases, editor preview and rollback are not implemented yet.
+Drafts do not change the editor catalogue or any calculation. Run
+`node --test server/camera-admin.test.mjs` to check draft validation,
+authorization and persistence through a server restart.
+Sessions expire after eight hours and are lost on
 server restart. The server binds to loopback. Production deployment and
 HTTPS proxy configuration are pending. HTTPS origins enable Secure cookies.
 

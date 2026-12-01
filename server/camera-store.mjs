@@ -1,0 +1,40 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+
+const directory = resolve(process.env.VRD_DATA_DIR || '.vrd-data');
+const text = (value, limit = 200) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
+
+export async function createCamera(data) {
+    if (!data || !text(data.brand) || !text(data.model) || !text(data.mode) || !text(data.source, 2000)) throw new Error('Brand, model, fixed picture mode and specification source are required.');
+    let source;
+    try { source = new URL(data.source); } catch { throw new Error('Provide an HTTP or HTTPS specification source.'); }
+    if (!['http:', 'https:'].includes(source.protocol)) throw new Error('Provide an HTTP or HTTPS specification source.');
+    for (const field of ['width', 'depth', 'height']) if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] <= 0 || data[field] > 10000) throw new Error('Dimensions must be positive millimeters, up to 10000.');
+    if (typeof data.horizontalFov !== 'number' || !Number.isFinite(data.horizontalFov) || data.horizontalFov <= 0 || data.horizontalFov >= 180) throw new Error('Provide a verified horizontal FOV between 0 and 180 degrees.');
+    const images = {};
+    for (const role of ['top', 'thumbnail']) {
+        const image = data.images?.[role];
+        if (!image || !['image/png', 'image/jpeg'].includes(image.type) || typeof image.base64 !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(image.base64)) throw new Error('Both images must be PNG or JPEG.');
+        const bytes = Buffer.from(image.base64, 'base64');
+        const png = bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+        const jpeg = bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+        if (!bytes.length || bytes.length > 2 * 1024 * 1024 || !(image.type === 'image/png' ? png : jpeg)) throw new Error('Each image must be a PNG or JPEG file, up to 2 MB.');
+        images[role] = { type: image.type, base64: bytes.toString('base64') };
+    }
+    const camera = { id: 'vrd_' + randomUUID(), status: 'draft', createdAt: new Date().toISOString(), brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, images };
+    await mkdir(directory, { recursive: true });
+    await writeFile(resolve(directory, camera.id + '.json'), JSON.stringify(camera), { flag: 'wx' });
+    return summary(camera);
+}
+
+function summary({ images, ...camera }) { return { ...camera, imageRoles: Object.keys(images) }; }
+
+export async function listCameras() {
+    const { readdir } = await import('node:fs/promises');
+    let files;
+    try { files = await readdir(directory); } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+    const cameras = [];
+    for (const file of files.filter(name => /^vrd_[a-f0-9-]+\.json$/.test(name))) cameras.push(summary(JSON.parse(await readFile(resolve(directory, file), 'utf8'))));
+    return cameras.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}

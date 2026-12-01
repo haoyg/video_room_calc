@@ -3,6 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createCamera, listCameras } from './camera-store.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -29,6 +30,21 @@ http.createServer(async (req, res) => {
             const valid = sessions.get(token) > Date.now();
             for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
             if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (url.pathname === '/api/admin/cameras') {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                if (req.method === 'GET') return json(res, 200, { cameras: await listCameras() });
+                if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
+                if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON required.' });
+                let body = '';
+                for await (const chunk of req) {
+                    body += chunk;
+                    if (body.length > 6 * 1024 * 1024) return json(res, 413, { error: 'Upload too large.' });
+                }
+                let data;
+                try { data = JSON.parse(body); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
+                try { return json(res, 201, { camera: await createCamera(data) }); }
+                catch (error) { return json(res, 400, { error: error.message }); }
+            }
             if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
             if (url.pathname === '/api/admin/logout') {
                 sessions.delete(token);
