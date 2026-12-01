@@ -30,6 +30,11 @@ reject concurrent or stale writes. A crash can leave `publish.lock` behind;
 an operator must confirm no server operation remains before removing it.
 The token prevents an old browser tab from replacing a newer selection.
 These snapshots are not yet integrated with the public editor or deployment.
+Administrators explicitly select the cameras for each complete resource
+snapshot. Unselected drafts are excluded. The page shows the selected count
+and blocks empty selections. Changed draft revisions are deselected on
+refresh, and the API rejects a supplied stale camera revision before creating
+a snapshot. This selection does not merge cameras from the prior release.
 There is no production resource release or editor coverage preview yet.
 Each historical release can be inspected in the administration page. Its
 camera list and individual image previews are read from the verified snapshot,

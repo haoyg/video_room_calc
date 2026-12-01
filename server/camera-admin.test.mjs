@@ -59,6 +59,7 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal((await request('/api/admin/releases/publish', { expectedToken: null, cameraIds: [saved.cameras[0].id] })).status, 409);
         assert.equal((await request('/api/admin/releases/publish', { expectedToken: first.current.token, cameraIds: [] })).status, 409);
         const added = await (await request('/api/admin/cameras', { ...camera, model: 'Second camera' })).json();
+        assert.equal((await request('/api/admin/releases/publish', { expectedToken: first.current.token, cameraIds: [saved.cameras[0].id], cameraRevisions: { [saved.cameras[0].id]: 0 } })).status, 409);
         const second = await (await request('/api/admin/releases/publish', { expectedToken: first.current.token, cameraIds: [saved.cameras[0].id, added.camera.id] })).json();
         assert.equal(second.release.cameraCount, 2);
         assert.notEqual(first.current.releaseId, second.current.releaseId);

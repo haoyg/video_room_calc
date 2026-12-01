@@ -43,6 +43,7 @@ export async function changeRelease(action, data) {
             for (const id of data.cameraIds) {
                 const camera = await getCamera(id);
                 if (!camera) throw new Error('Camera not found.');
+                if (data.cameraRevisions && data.cameraRevisions[id] !== (camera.revision || 1)) throw new Error('Selected camera changed. Refresh and select it again.');
                 cameras.push(camera);
             }
             release = { id: 'release_' + randomUUID(), schemaVersion: 1, createdAt: new Date().toISOString(), previousReleaseId: previous.releaseId, hash: createHash('sha256').update(JSON.stringify(cameras)).digest('hex'), cameras };

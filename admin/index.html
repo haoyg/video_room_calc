@@ -47,7 +47,9 @@
       <section aria-label="Local resource releases">
         <h2>Local resource releases</h2>
         <p>Creates a private resource snapshot. This does not deploy the website or change its editor catalogue.</p>
-        <button class="button" id="publish-resources" type="button">Publish listed cameras locally</button>
+        <p>Each release contains only the selected cameras. Include every camera required in this resource version.</p>
+        <p id="release-selection" role="status"></p>
+        <button class="button" id="publish-resources" type="button" disabled>Publish selected cameras locally</button>
         <p id="current-release"></p>
         <ul id="releases"></ul>
         <section id="release-preview" hidden aria-label="Resource version contents">

@@ -7,3 +7,4 @@ input { width: 100%; min-width: 0; margin: 6px 0 16px; }
 #status { min-height: 24px; }
 img { max-width: 200px; max-height: 140px; object-fit: contain; }
 li { padding: 12px 0; overflow-wrap: anywhere; }
+li input[type="checkbox"] { display: inline-block; width: auto; margin: 0 8px 0 0; }

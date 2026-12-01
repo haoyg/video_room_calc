@@ -6,6 +6,9 @@ let previewReleaseId;
 let inspectedReleaseId;
 let releaseToken = null;
 let listedCameraIds = [];
+let cameraRevisions = new Map();
+const selectedCameraIds = new Set();
+let releaseBusy = false;
 let editingCamera;
 window.addEventListener('vrd:adminlanguagechange', () => {
     if (!session.hidden) loadCameras();
@@ -28,7 +31,7 @@ function show(authenticated) {
     for (const role of ['top', 'thumbnail']) document.getElementById('saved-' + role).removeAttribute('src');
     if (authenticated) { loadCameras(); loadReleases(); }
     else document.getElementById('cameras').replaceChildren();
-    if (!authenticated) { document.getElementById('releases').replaceChildren(); document.getElementById('current-release').textContent = ''; listedCameraIds = []; releaseToken = null; }
+    if (!authenticated) { document.getElementById('releases').replaceChildren(); document.getElementById('current-release').textContent = ''; listedCameraIds = []; releaseToken = null; selectedCameraIds.clear(); cameraRevisions.clear(); updateSelection(); }
 }
 fetch('/api/admin/session', { cache: 'no-store' })
     .then(response => response.json()).then(data => show(data.authenticated === true))
@@ -55,9 +58,25 @@ async function loadCameras() {
         if (!response.ok) throw new Error(data.error);
         if (session.hidden) return;
         listedCameraIds = data.cameras.map(camera => camera.id);
+        const nextRevisions = new Map(data.cameras.map(camera => [camera.id, camera.revision || 1]));
+        for (const id of selectedCameraIds) if (!nextRevisions.has(id) || cameraRevisions.get(id) !== nextRevisions.get(id)) selectedCameraIds.delete(id);
+        cameraRevisions = nextRevisions;
         document.getElementById('cameras').replaceChildren(...data.cameras.map(camera => {
             const item = document.createElement('li');
             item.textContent = window.VRDAdminText(`${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`, `${camera.brand} ${camera.model}，水平视场角 ${camera.horizontalFov}°，${camera.mode}，草稿`);
+            const label = document.createElement('label');
+            label.textContent = window.VRDAdminText('Include in resource release', '包含在本次资源版本中');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = selectedCameraIds.has(camera.id);
+            checkbox.dataset.cameraId = camera.id;
+            checkbox.addEventListener('change', () => {
+                if (checkbox.checked) selectedCameraIds.add(camera.id);
+                else selectedCameraIds.delete(camera.id);
+                updateSelection();
+            });
+            label.prepend(checkbox);
+            item.prepend(label);
             const preview = document.createElement('button');
             preview.type = 'button';
             preview.className = 'button';
@@ -72,6 +91,7 @@ async function loadCameras() {
             item.append(edit);
             return item;
         }));
+        updateSelection();
     } catch (error) { status.textContent = error.message; }
 }
 
@@ -106,6 +126,8 @@ async function loadReleases() {
 }
 
 async function releaseAction(action, data, button) {
+    if (releaseBusy) return;
+    releaseBusy = true;
     button.disabled = true;
     try {
         const response = await fetch('/api/admin/releases/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...data, expectedToken: releaseToken }) });
@@ -115,9 +137,18 @@ async function releaseAction(action, data, button) {
         await loadReleases();
         status.textContent = window.VRDAdminText('Local resource release updated. Website unchanged.', '本地资源版本已更新，线上网站未改变。');
     } catch (error) { status.textContent = error.message; await loadReleases(); }
-    finally { button.disabled = false; }
+    finally { releaseBusy = false; if (button.isConnected) button.disabled = false; updateSelection(); }
 }
-document.getElementById('publish-resources').addEventListener('click', event => releaseAction('publish', { cameraIds: listedCameraIds }, event.currentTarget));
+function updateSelection() {
+    const count = selectedCameraIds.size;
+    document.getElementById('release-selection').textContent = window.VRDAdminText(`Selected cameras: ${count}`, `已选择 ${count} 台摄像机`);
+    document.getElementById('publish-resources').disabled = releaseBusy || count === 0 || count > 100;
+}
+document.getElementById('publish-resources').addEventListener('click', event => {
+    const cameraIds = [...selectedCameraIds];
+    if (!cameraIds.length) return;
+    releaseAction('publish', { cameraIds, cameraRevisions: Object.fromEntries(cameraIds.map(id => [id, cameraRevisions.get(id)])) }, event.currentTarget);
+});
 
 async function inspectRelease(id) {
     const panel = document.getElementById('release-preview');

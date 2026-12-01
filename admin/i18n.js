@@ -1,5 +1,8 @@
 (() => {
     const translations = {
+        'Publish selected cameras locally': '将选中的摄像机发布为本地资源版本',
+        'Each release contains only the selected cameras. Include every camera required in this resource version.': '每个版本仅包含勾选的摄像机，请勾选此资源版本需要的全部摄像机。',
+        'Selected camera changed. Refresh and select it again.': '已选摄像机已更新，请刷新并重新选择。',
         'Cancel draft editing': '取消编辑草稿',
         'Camera is being updated. Try again.': '摄像机正在更新，请稍后重试。',
         'Camera changed. Reload the draft before saving.': '草稿已被更新，请重新加载后再保存。',
