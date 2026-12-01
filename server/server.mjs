@@ -1,10 +1,11 @@
 import http from 'node:http';
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createCamera, listCameras, getCamera, updateCamera } from './camera-store.mjs';
+import { createCamera, listCameras, getCamera, updateCamera, setCameraArchived } from './camera-store.mjs';
 import { listReleases, changeRelease, getRelease } from './resource-releases.mjs';
+import { recordActivity, listActivity } from './activity-store.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -32,6 +33,31 @@ http.createServer(async (req, res) => {
             const valid = sessions.get(token) > Date.now();
             for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
             if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (req.method === 'GET' && url.pathname.startsWith('/api/admin/images/')) {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                const match = /^\/api\/admin\/images\/(vrd_[a-f0-9-]{36})\/(top|thumbnail)$/.exec(url.pathname);
+                const camera = match ? await getCamera(match[1]) : null;
+                const image = camera?.images[match?.[2]];
+                if (!image) return json(res, 404, { error: 'Not found.' });
+                res.writeHead(200, { 'Content-Type': image.type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+                return res.end(Buffer.from(image.base64, 'base64'));
+            }
+            if (req.method === 'GET' && ['/api/admin/activity', '/api/admin/settings', '/api/admin/assets'].includes(url.pathname)) {
+                if (!valid) return json(res, 401, { error: 'Sign in required.' });
+                if (url.pathname.endsWith('/activity')) return json(res, 200, { events: await listActivity() });
+                if (url.pathname.endsWith('/assets')) {
+                    const assets = [];
+                    for (const summary of await listCameras()) {
+                        const camera = await getCamera(summary.id);
+                        for (const [role, image] of Object.entries(camera.images)) {
+                            const bytes = Buffer.from(image.base64, 'base64');
+                            assets.push({ hash: createHash('sha256').update(bytes).digest('hex'), role, type: image.type, size: bytes.length, cameraId: camera.id, brand: camera.brand, model: camera.model, revision: camera.revision || 1, status: camera.status });
+                        }
+                    }
+                    return json(res, 200, { assets });
+                }
+                return json(res, 200, { mode: localDevelopment ? 'local-development' : 'standard', storage: 'local-files', sessionHours: 8, imageLimitMB: 2, publicCatalogueConnected: false, sharedAdministrator: true });
+            }
             if (req.method === 'GET' && url.pathname.startsWith('/api/admin/releases/')) {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
                 const match = /^\/api\/admin\/releases\/(release_[a-f0-9-]{36})(?:\/cameras\/(vrd_[a-f0-9-]{36}))?$/.exec(url.pathname);
@@ -54,7 +80,12 @@ http.createServer(async (req, res) => {
                 if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON required.' });
                 let body = '';
                 for await (const chunk of req) { body += chunk; if (body.length > 16384) return json(res, 413, { error: 'Request too large.' }); }
-                try { return json(res, 200, await changeRelease(url.pathname.endsWith('/publish') ? 'publish' : 'rollback', JSON.parse(body))); }
+                try {
+                    const action = url.pathname.endsWith('/publish') ? 'publish' : 'rollback';
+                    const result = await changeRelease(action, JSON.parse(body));
+                    await recordActivity('release.' + action, result.current.releaseId);
+                    return json(res, 200, result);
+                }
                 catch (error) { return json(res, 409, { error: error.message }); }
             }
             if (req.method === 'GET' && url.pathname.startsWith('/api/admin/cameras/')) {
@@ -62,7 +93,7 @@ http.createServer(async (req, res) => {
                 const camera = await getCamera(url.pathname.slice('/api/admin/cameras/'.length));
                 return json(res, camera ? 200 : 404, camera ? { camera } : { error: 'Camera not found.' });
             }
-            const cameraUpdate = /^\/api\/admin\/cameras\/(vrd_[a-f0-9-]{36})\/update$/.exec(url.pathname);
+            const cameraUpdate = /^\/api\/admin\/cameras\/(vrd_[a-f0-9-]{36})\/(update|archive|restore)$/.exec(url.pathname);
             if (url.pathname === '/api/admin/cameras' || cameraUpdate) {
                 if (!valid) return json(res, 401, { error: 'Sign in required.' });
                 if (req.method === 'GET' && !cameraUpdate) return json(res, 200, { cameras: await listCameras() });
@@ -75,11 +106,17 @@ http.createServer(async (req, res) => {
                 }
                 let data;
                 try { data = JSON.parse(body); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
-                try { return json(res, cameraUpdate ? 200 : 201, { camera: cameraUpdate ? await updateCamera(cameraUpdate[1], data) : await createCamera(data) }); }
+                try {
+                    const action = cameraUpdate?.[2] || 'create';
+                    const camera = !cameraUpdate ? await createCamera(data) : action === 'update' ? await updateCamera(cameraUpdate[1], data) : await setCameraArchived(cameraUpdate[1], data.expectedRevision, action === 'archive');
+                    await recordActivity('camera.' + action, camera.id, camera.revision);
+                    return json(res, cameraUpdate ? 200 : 201, { camera });
+                }
                 catch (error) { return json(res, cameraUpdate ? 409 : 400, { error: error.message }); }
             }
             if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
             if (url.pathname === '/api/admin/logout') {
+                if (valid) await recordActivity('session.logout', 'administrator');
                 sessions.delete(token);
                 res.setHeader('Set-Cookie', `vrd_session=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${secure ? '; Secure' : ''}`);
                 return json(res, 200, { authenticated: false });
@@ -104,6 +141,7 @@ http.createServer(async (req, res) => {
                 if (token) sessions.delete(token);
                 const session = randomBytes(32).toString('hex');
                 sessions.set(session, now + 28800000);
+                await recordActivity('session.login', 'administrator');
                 res.setHeader('Set-Cookie', `vrd_session=${session}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=28800${secure ? '; Secure' : ''}`);
                 return json(res, 200, { authenticated: true });
             }

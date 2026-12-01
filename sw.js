@@ -122,6 +122,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (url.pathname.startsWith('/api/') || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   if (url.pathname === '/heartbeat') {
     event.respondWith(fetch(event.request));
     return;

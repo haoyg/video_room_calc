@@ -32,7 +32,7 @@ export async function createCamera(data) {
     return summary(camera);
 }
 
-export async function updateCamera(id, data) {
+export async function updateCamera(id, data, status) {
     if (typeof id !== 'string' || !/^vrd_[a-f0-9-]{36}$/.test(id)) throw new Error('Camera not found.');
     const fields = validateCamera(data);
     await mkdir(directory, { recursive: true });
@@ -44,12 +44,18 @@ export async function updateCamera(id, data) {
         const previous = await getCamera(id);
         if (!previous) throw new Error('Camera not found.');
         if (data.expectedRevision !== (previous.revision || 1)) throw new Error('Camera changed. Reload the draft before saving.');
-        const camera = { ...fields, id, revision: (previous.revision || 1) + 1, status: 'draft', createdAt: previous.createdAt, updatedAt: new Date().toISOString() };
+        const camera = { ...fields, id, revision: (previous.revision || 1) + 1, status: status || previous.status || 'draft', createdAt: previous.createdAt, updatedAt: new Date().toISOString() };
         const temporary = resolve(directory, id + '-' + randomUUID() + '.tmp');
         await writeFile(temporary, JSON.stringify(camera), { flag: 'wx' });
         await rename(temporary, resolve(directory, id + '.json'));
         return summary(camera);
     } finally { await lock.close(); await unlink(lockPath); }
+}
+
+export async function setCameraArchived(id, expectedRevision, archived) {
+    const camera = await getCamera(id);
+    if (!camera) throw new Error('Camera not found.');
+    return updateCamera(id, { ...camera, expectedRevision }, archived ? 'archived' : 'draft');
 }
 
 function summary({ images, ...camera }) { return { ...camera, imageRoles: Object.keys(images) }; }

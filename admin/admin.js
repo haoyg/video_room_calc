@@ -32,6 +32,7 @@ function show(authenticated) {
     if (authenticated) { loadCameras(); loadReleases(); }
     else document.getElementById('cameras').replaceChildren();
     if (!authenticated) { document.getElementById('releases').replaceChildren(); document.getElementById('current-release').textContent = ''; listedCameraIds = []; releaseToken = null; selectedCameraIds.clear(); cameraRevisions.clear(); updateSelection(); }
+    window.dispatchEvent(new CustomEvent('vrd:adminsession', { detail: authenticated }));
 }
 fetch('/api/admin/session', { cache: 'no-store' })
     .then(response => response.json()).then(data => show(data.authenticated === true))
@@ -61,7 +62,10 @@ async function loadCameras() {
         const nextRevisions = new Map(data.cameras.map(camera => [camera.id, camera.revision || 1]));
         for (const id of selectedCameraIds) if (!nextRevisions.has(id) || cameraRevisions.get(id) !== nextRevisions.get(id)) selectedCameraIds.delete(id);
         cameraRevisions = nextRevisions;
+        for (const camera of data.cameras) if (camera.status === 'archived') selectedCameraIds.delete(camera.id);
+        window.dispatchEvent(new CustomEvent('vrd:admincameras', { detail: data.cameras }));
         document.getElementById('cameras').replaceChildren(...data.cameras.map(camera => {
+            if (window.VRDAdminShell) return window.VRDAdminShell.cameraRow(camera);
             const item = document.createElement('li');
             item.textContent = window.VRDAdminText(`${camera.brand} ${camera.model}, ${camera.horizontalFov}° horizontal, ${camera.mode}, draft`, `${camera.brand} ${camera.model}，水平视场角 ${camera.horizontalFov}°，${camera.mode}，草稿`);
             const label = document.createElement('label');
@@ -103,8 +107,10 @@ async function loadReleases() {
         if (!response.ok) throw new Error(data.error);
         if (session.hidden) return;
         releaseToken = data.current.token;
+        window.dispatchEvent(new CustomEvent('vrd:adminreleases', { detail: data }));
         document.getElementById('current-release').textContent = window.VRDAdminText('Current release: ', '当前资源版本：') + (data.current.releaseId || window.VRDAdminText('None', '无'));
         document.getElementById('releases').replaceChildren(...data.releases.map(release => {
+            if (window.VRDAdminShell) return window.VRDAdminShell.releaseRow(release);
             const item = document.createElement('li');
             item.textContent = `${release.createdAt} · ${release.cameraCount} · ${release.id}`;
             const button = document.createElement('button');
@@ -143,6 +149,7 @@ function updateSelection() {
     const count = selectedCameraIds.size;
     document.getElementById('release-selection').textContent = window.VRDAdminText(`Selected cameras: ${count}`, `已选择 ${count} 台摄像机`);
     document.getElementById('publish-resources').disabled = releaseBusy || count === 0 || count > 100;
+    window.dispatchEvent(new CustomEvent('vrd:adminselection', { detail: [...selectedCameraIds] }));
 }
 document.getElementById('publish-resources').addEventListener('click', event => {
     const cameraIds = [...selectedCameraIds];
@@ -199,6 +206,7 @@ async function previewCamera(id, releaseId) {
         }
         panel.hidden = false;
         panel.scrollIntoView({ block: 'start', behavior: 'auto' });
+        window.dispatchEvent(new Event('vrd:adminpreview'));
     } catch (error) { status.textContent = error.message; }
 }
 
@@ -237,6 +245,7 @@ async function editCamera(id) {
         document.getElementById('edit-context').textContent = window.VRDAdminText('Editing draft. Leave images unchanged to keep them. Revision: ', '正在编辑草稿。不选择新图片则保留原图。修订号：') + (editingCamera.revision || 1);
         document.getElementById('cancel-edit').hidden = false;
         cameraForm.scrollIntoView({ block: 'start' });
+        window.dispatchEvent(new Event('vrd:adminedit'));
     } catch (error) { status.textContent = error.message; }
 }
 for (const role of ['top', 'thumbnail']) {
@@ -287,6 +296,7 @@ cameraForm.addEventListener('submit', async event => {
         resetCameraForm();
         await loadCameras();
         status.textContent = 'Camera draft saved. It has not been published.';
+        window.dispatchEvent(new Event('vrd:adminsaved'));
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }
 });

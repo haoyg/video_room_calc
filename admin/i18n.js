@@ -1,5 +1,6 @@
 (() => {
     const translations = {
+        'Archived cameras cannot be published.': '已归档的摄像机不能发布。',
         'Publish selected cameras locally': '将选中的摄像机发布为本地资源版本',
         'Each release contains only the selected cameras. Include every camera required in this resource version.': '每个版本仅包含勾选的摄像机，请勾选此资源版本需要的全部摄像机。',
         'Selected camera changed. Refresh and select it again.': '已选摄像机已更新，请刷新并重新选择。',
@@ -81,9 +82,12 @@
     let language = navigator.language.toLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
     try { language = localStorage.getItem('vrdAdminLanguage') || language; } catch {}
     if (!['zh-CN', 'en'].includes(language)) language = 'en';
+    const reverseTranslations = new Map(Object.entries(translations).map(([en, zh]) => [zh, en]));
     function translate(value) {
         const trimmed = value.trim();
-        return translations[trimmed] ? value.replace(trimmed, translations[trimmed]) : value;
+        const english = reverseTranslations.get(trimmed) || trimmed;
+        const translated = language === 'zh-CN' ? translations[english] || trimmed : english;
+        return value.replace(trimmed, translated);
     }
     function apply() {
         observer.disconnect();
@@ -92,11 +96,11 @@
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         while (walker.nextNode()) {
             const node = walker.currentNode;
-            if (['SCRIPT', 'STYLE', 'OPTION'].includes(node.parentElement?.tagName)) continue;
-            if (node.parentElement?.closest('#saved-title, #saved-specifications, #saved-source, #cameras')) continue;
+            if (['SCRIPT', 'STYLE'].includes(node.parentElement?.tagName) || node.parentElement?.closest('#language')) continue;
+            if (node.parentElement?.closest('#saved-title, #saved-specifications, #saved-source, #cameras, [data-user-content]')) continue;
             const record = originals.get(node);
             const original = record && node.nodeValue === record.rendered ? record.original : node.nodeValue;
-            const rendered = language === 'zh-CN' ? translate(original) : original;
+            const rendered = translate(original);
             node.nodeValue = rendered;
             originals.set(node, { original, rendered });
         }
@@ -106,13 +110,17 @@
                 const key = 'data-en-' + attribute;
                 if (!element.hasAttribute(key)) element.setAttribute(key, element.getAttribute(attribute));
                 const original = element.getAttribute(key);
-                element.setAttribute(attribute, language === 'zh-CN' ? translate(original) : original);
+                element.setAttribute(attribute, translate(original));
             }
         }
         observer.observe(document.body, { subtree: true, childList: true, characterData: true });
     }
     const observer = new MutationObserver(apply);
-    window.VRDAdminText = (en, zh) => language === 'zh-CN' ? zh : en;
+    window.VRDAdminText = (en, zh) => {
+        translations[en] = zh;
+        reverseTranslations.set(zh, en);
+        return language === 'zh-CN' ? zh : en;
+    };
     selector.value = language;
     selector.addEventListener('change', () => {
         language = selector.value;

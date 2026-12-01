@@ -56,6 +56,19 @@ existing bytes. Published snapshots continue to hold their original copies.
 The revision number detects stale saves; unpublished revision history is
 not stored separately by this local adapter.
 
+The management shell adds searchable and paginated resource tables,
+archive/restore, image metadata and protected image responses, release
+history, an activity view and a settings view. Archive increments a camera
+revision and excludes the camera from new releases, while preserving old
+snapshots. Activity records start when this module was introduced and cover
+successful sign in/sign out, camera create/update/archive/restore and release
+publish/rollback.
+There is one shared local administrator identity. Passwords and image bytes
+are not written to activity records. Events are separate private files, not
+a transactionally coupled database audit trail. Production storage remains
+pending. The service worker bypasses all admin pages and API requests so
+authenticated responses are not kept in the public application cache.
+
 Run
 `node --test server/camera-admin.test.mjs` to check draft validation,
 authorization and persistence through a server restart.

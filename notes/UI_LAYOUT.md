@@ -11,6 +11,16 @@ language. Translation covers form labels, draft summaries, previews and known
 API errors. User entered device names, specifications and URLs are preserved.
 The editor itself is not translated by this administration module.
 
+The local resource administration shell (`admin/shell.js`) provides six views:
+overview, cameras, images, releases, activity and settings. It reuses Momentum
+tokens and the editor controls. Camera rows support search, brand and status
+filters, sorting, paging, selection and archive/restore. Camera forms are a
+separate view with an unsaved change prompt. Previews use a dialog shared by
+drafts and historical versions. Images are references on camera revisions,
+not a standalone upload library. Replace them through the camera editor.
+Settings expose actual local configuration plus a theme preference. No
+account roles, billing or public website settings are added by this shell.
+
 The editor has its own language selector, `vrcLanguage`, and optional
 presentation module `js/uiLanguage.js`. It translates matching UI text,
 tooltips and placeholders without changing input values, device records or
