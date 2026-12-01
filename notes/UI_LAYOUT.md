@@ -11,6 +11,15 @@ language. Translation covers form labels, draft summaries, previews and known
 API errors. User entered device names, specifications and URLs are preserved.
 The editor itself is not translated by this administration module.
 
+The editor has its own language selector, `vrcLanguage`, and optional
+presentation module `js/uiLanguage.js`. It translates matching UI text,
+tooltips and placeholders without changing input values, device records or
+saved data. English and Simplified Chinese share the same controls and
+theme. Select options retain their existing text and values because some
+editor code relies on them. Canvas text, native browser dialogs and
+unmapped technical help remain in their original language. The language
+preference is stored locally and follows the browser on first use.
+
 A reference for the page structure of `RoomCalculator.html` and the
 layout / styling conventions in `style.css`.
 
