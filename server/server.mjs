@@ -1,0 +1,77 @@
+import http from 'node:http';
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const password = process.env.VRD_ADMIN_PASSWORD;
+if (!password || password.length < 16) throw new Error('Set VRD_ADMIN_PASSWORD to at least 16 characters.');
+const salt = randomBytes(32);
+const expected = scryptSync(password, salt, 64);
+const sessions = new Map();
+const attempts = new Map();
+const origin = process.env.VRD_ORIGIN || 'http://127.0.0.1:8787';
+const secure = new URL(origin).protocol === 'https:';
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+
+function json(res, status, value) {
+    res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(value));
+}
+
+http.createServer(async (req, res) => {
+    try {
+        const url = new URL(req.url, origin);
+        if (url.pathname.startsWith('/api/')) {
+            res.setHeader('Cache-Control', 'no-store');
+            const token = /(?:^|;\s*)vrd_session=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
+            const valid = sessions.get(token) > Date.now();
+            for (const [key, expiry] of sessions) if (expiry <= Date.now()) sessions.delete(key);
+            if (req.method === 'GET' && url.pathname === '/api/admin/session') return json(res, valid ? 200 : 401, { authenticated: valid });
+            if (req.method !== 'POST' || req.headers.origin !== origin) return json(res, 403, { error: 'Request origin is not allowed.' });
+            if (url.pathname === '/api/admin/logout') {
+                sessions.delete(token);
+                res.setHeader('Set-Cookie', `vrd_session=; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=0${secure ? '; Secure' : ''}`);
+                return json(res, 200, { authenticated: false });
+            }
+            if (url.pathname === '/api/admin/login') {
+                const address = req.socket.remoteAddress;
+                const now = Date.now();
+                const recent = (attempts.get(address) || []).filter(time => now - time < 600000);
+                attempts.set(address, recent);
+                if (recent.length >= 5) return json(res, 429, { error: 'Too many attempts. Try again in 10 minutes.' });
+                recent.push(now);
+                if (!(req.headers['content-type'] || '').startsWith('application/json')) return json(res, 415, { error: 'JSON required.' });
+                let body = '';
+                for await (const chunk of req) {
+                    body += chunk;
+                    if (body.length > 4096) return json(res, 413, { error: 'Request too large.' });
+                }
+                let data;
+                try { data = JSON.parse(body); } catch { return json(res, 400, { error: 'Invalid JSON.' }); }
+                if (typeof data.password !== 'string' || !timingSafeEqual(scryptSync(data.password, salt, 64), expected)) return json(res, 401, { error: 'Invalid password.' });
+                attempts.delete(address);
+                if (token) sessions.delete(token);
+                const session = randomBytes(32).toString('hex');
+                sessions.set(session, now + 28800000);
+                res.setHeader('Set-Cookie', `vrd_session=${session}; HttpOnly; SameSite=Strict; Path=/api/admin; Max-Age=28800${secure ? '; Secure' : ''}`);
+                return json(res, 200, { authenticated: true });
+            }
+            return json(res, valid ? 404 : 401, { error: valid ? 'Not found.' : 'Sign in required.' });
+        }
+        if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: 'Method not allowed.' });
+        const pathname = decodeURIComponent(url.pathname);
+        const relative = pathname === '/admin' || pathname === '/admin/' ? 'admin/index.html' : pathname.slice(1);
+        const allowed = ['RoomCalculator.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js'];
+        if (!allowed.includes(relative) && !['assets/', 'js/', 'admin/'].some(prefix => relative.startsWith(prefix))) return json(res, 404, { error: 'Not found.' });
+        const file = resolve(root, relative);
+        if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) return json(res, 404, { error: 'Not found.' });
+        if (relative.split(/[\\/]/).some(part => part === '..' || part.startsWith('.'))) return json(res, 404, { error: 'Not found.' });
+        const bytes = await readFile(file);
+        res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        res.end(req.method === 'HEAD' ? undefined : bytes);
+    } catch (error) {
+        json(res, error.code === 'ENOENT' || error.code === 'EISDIR' ? 404 : 400, { error: 'Unable to process request.' });
+    }
+}).listen(Number(process.env.PORT || 8787), '127.0.0.1', () => console.log(`Video Room Designer server: ${origin}/admin`));

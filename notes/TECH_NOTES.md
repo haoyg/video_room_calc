@@ -1,5 +1,26 @@
 # Technical Notes & Refactor Targets
 
+## Resource administration, first increment
+
+The optional Node server runs with `node server/server.mjs`. Set
+`VRD_ADMIN_PASSWORD` to a private password of at least 16 characters before
+starting. Never put it in a tracked file. The default address is
+`http://127.0.0.1:8787/admin`. `PORT` and `VRD_ORIGIN` must agree when changed.
+The original static editor remains usable without this server.
+
+This increment provides administrator sign in, session verification and
+sign out only. Camera editing, uploads, resource releases and rollback are
+not implemented yet. Sessions expire after eight hours and are lost on
+server restart. The server binds to loopback. Production deployment and
+HTTPS proxy configuration are pending. HTTPS origins enable Secure cookies.
+
+The editor baseline is commit `50925ba`. Its catalogue is registered by
+`creatArrayKeysTypes()`, called after built in camera expansion. That function
+populates `allDeviceTypes`, `idKeyObj` and `keyIdObj`. Image rendering resolves
+filenames under `assets/images/`. Room files use `buildRoomObjJsonPayload()`
+and `importJson()`. Existing share codes must retain their original meaning.
+No calculation or catalogue registration code is changed in this increment.
+
 A running log of architectural debt, known workarounds, and refactor goals.
 Future AI sessions and developers can use this to remember WHY
 certain code looks the way it does and what the long-term direction is.
