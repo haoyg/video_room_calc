@@ -3,6 +3,13 @@
 ## Static editor release package
 
 Run `node scripts/build-static.mjs` to prepare `dist/`. The script copies
+into a new temporary directory, then replaces the generated `dist/` directory.
+It checks the output path and rejects a symbolic link before replacing it.
+Files left over from previous builds are not carried into the release.
+If copying fails, the previous output is kept. Temporary directories from
+failed builds are excluded from Git.
+
+The script copies
 the editor entry, support pages, vendored scripts, assets and licenses.
 It also copies the editor to `index.html` so the site root opens directly
 and retains query parameters. Administration, server source and private

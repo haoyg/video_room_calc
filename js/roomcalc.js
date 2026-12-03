@@ -119,7 +119,7 @@ const sessionId = crypto.randomUUID(); /* Each browser session has a unique sess
 const startTime = new Date(Date.now()); /* startTime is for statistics */
 const clientTimeStamp = startTime.toUTCString();
 let fullShareLink;
-let fullShareLinkCollabExpBase; /* fullSharelink used the full domain and path.  shareLinkCollabExpBase only uses https://collabexperience.com/?x= */
+let fullShareLinkCollabExpBase; /* Legacy variable name retained for the Workspace Designer source link. */
 let _layerUrlEncodeMap = {}; /* maps layerid → URL layer number (20+), rebuilt by createShareableLink() */
 let _groupUrlEncodeMap = {}; /* maps groupid → URL group number (1+), rebuilt by createShareableLink() */
 let _customItemUrlEncodeMap = {}; /* maps customitemid → URL customItem number (1+), rebuilt by createShareableLink() */
@@ -8971,7 +8971,7 @@ function shareLinkDisplayName() {
     if (roomName && roomName.toLowerCase() !== floorName.toLowerCase()) parts.push(roomName);
     if (parts.length) return parts.join(' - ');
 
-    let fallback = 'Video Room Calculator';
+    let fallback = 'Video Room Designer';
     const firstVideoDevice = firstItemOfParentGroup('videoDevices');
     if (firstVideoDevice) fallback = fallback + ' - ' + firstVideoDevice.name;
     return fallback;
@@ -11828,7 +11828,7 @@ function drawTitleGroup() {
         x: 0,
         y: stage.height() - 15,
 
-        text: 'Video Room Calculator at https://collabexperience.com',
+        text: 'Video Room Designer at ' + location.origin,
         fontSize: 8,
         fontFamily: 'Arial, Helvetica, sans-serif',
         opacity: 0.4,
@@ -13556,7 +13556,7 @@ function createShareableLink() {
 
     fullShareLink = location.origin + location.pathname + '?x=' + strUrlQuery2;
     fullShareLink = fullShareLink.replaceAll(' ', '+');
-    fullShareLinkCollabExpBase = 'https://collabexperience.com/' + fullShareLink.match(/\?x=.*/);
+    fullShareLinkCollabExpBase = fullShareLink;
 
     document.getElementById('shareLink').setAttribute('href', fullShareLink);
 
@@ -16409,8 +16409,8 @@ function applyRoomObjDelta(prev, next) {
     applyMultiRoomModeUi();
 
     document.title = (next && next.name)
-        ? ('VRC: ' + next.name)
-        : 'Video Room Calculator by Joe Hughes';
+        ? ('Video Room Designer: ' + next.name)
+        : 'Video Room Designer | Conference Room Camera Coverage Planner';
 }
 
 function canvasToJson() {
@@ -16483,7 +16483,7 @@ function canvasToJson() {
             createShareableLink();
             refreshRoomPartGhostState();
 
-            document.title = roomObj.name ? `VRC: ${roomObj.name}` : 'Video Room Calculator by Joe Hughes';
+            document.title = roomObj.name ? `Video Room Designer: ${roomObj.name}` : 'Video Room Designer | Conference Room Camera Coverage Planner';
 
         }, undoArrayTimeDelta)
     } else {

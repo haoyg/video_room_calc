@@ -1,7 +1,7 @@
 {
-  "name": "Video Room Calculator",
-  "short_name": "Video Room Calc",
-  "description": "Room designer for Cisco video devices running Microsoft Teams Rooms or RoomOS",
+  "name": "Video Room Designer",
+  "short_name": "Room Designer",
+  "description": "Conference room layout and camera coverage planner",
   "start_url": "./RoomCalculator.html",
   "display": "standalone",
   "background_color": "#f7f7f7",

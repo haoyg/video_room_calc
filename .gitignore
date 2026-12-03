@@ -4,5 +4,6 @@
 .claude/launch.json
 .vrd-data/
 dist/
+.dist-build-*/
 .wrangler/
 .env.local

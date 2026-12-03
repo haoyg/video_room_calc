@@ -18,6 +18,9 @@ Companion files:
 
 ## Workspace Designer Integration
 
+Exported `source.url` uses the generated share link on the current origin
+and path. It must not replace the origin with the upstream demo domain.
+
 The split view follows the effective VRC appearance. Its preview route sets
 `theme=light` or `theme=dark` on launch. Changes after launch send only
 `roomdesigner.settings.theme` to the split iframe so the view can update in
