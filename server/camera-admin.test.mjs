@@ -142,6 +142,29 @@ test('private camera drafts persist and validate uploads', async () => {
         const afterRestart = await (await request('/api/admin/releases')).json();
         assert.equal(afterRestart.current.releaseId, first.current.releaseId);
         assert.equal(afterRestart.releases.length, 2);
+        const genericDevices = [];
+        for (const deviceType of ['videoEndpoint', 'microphone', 'speaker', 'display']) {
+            const generic = { ...camera, deviceType, model: 'Test ' + deviceType };
+            for (const field of ['mode', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) delete generic[field];
+            const response = await request('/api/admin/devices', generic);
+            assert.equal(response.status, 201);
+            const device = (await response.json()).camera;
+            assert.equal(device.deviceType, deviceType);
+            assert.equal(device.hasCamera, false);
+            assert.equal(device.horizontalFov, undefined);
+            assert.equal((await request('/api/admin/editor-preview?camera=' + device.id)).status, 409);
+            genericDevices.push(device.id);
+        }
+        const genericRelease = await request('/api/admin/releases/publish', { expectedToken: afterRestart.current.token, cameraIds: genericDevices });
+        assert.equal(genericRelease.status, 200);
+        assert.equal((await genericRelease.json()).release.cameraCount, 4);
+        assert.equal((await request('/api/admin/devices', { ...camera, deviceType: 'unknown' })).status, 400);
+        const endpointResponse = await request('/api/admin/devices', { ...camera, deviceType: 'videoEndpoint', hasCamera: true });
+        assert.equal(endpointResponse.status, 201);
+        const endpoint = (await endpointResponse.json()).camera;
+        assert.equal(endpoint.hasCamera, true);
+        assert.equal((await request('/api/admin/editor-preview?camera=' + endpoint.id)).status, 200);
+        assert.equal((await request(detailPath + '/update', { ...camera, deviceType: 'display', expectedRevision: 4 })).status, 409);
     } finally {
         if (server && server.exitCode === null) await stop();
         await rm(directory, { recursive: true, force: true });

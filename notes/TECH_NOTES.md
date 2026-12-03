@@ -2,6 +2,17 @@
 
 ## Resource administration, first increment
 
+The administration surface now manages five device types: `camera`,
+`videoEndpoint`, `microphone`, `speaker` and `display`. Legacy records without
+a type remain cameras. Existing IDs, files and camera endpoints are retained;
+`/api/admin/devices` is the generic endpoint alias. Device type is immutable
+after creation. Video endpoints explicitly declare whether they have a camera.
+Only devices with cameras require picture mode and FOV, and only those
+devices require framing fields before release. Non-camera devices store
+physical dimensions and images without inferred coverage parameters. Their
+current preview is the information/image preview, not a coverage calculation.
+Historical snapshots keep their original type and parameter values.
+
 The optional Node server runs with `node server/server.mjs`. Set
 `VRD_ADMIN_PASSWORD` to a private password of at least 16 characters before
 starting. Never put it in a tracked file. The default address is

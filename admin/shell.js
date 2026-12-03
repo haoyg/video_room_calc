@@ -1,5 +1,8 @@
 (() => {
     const t = (en, zh) => window.VRDAdminText(en, zh);
+    const hasCoverage = device => (device.deviceType || 'camera') === 'camera' || device.hasCamera === true;
+    const isReady = device => !hasCoverage(device) || ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof device[field] === 'number' && device[field] > 0);
+    const typeLabels = { camera: ['Camera', '摄像机'], videoEndpoint: ['Video endpoint', '视频终端'], microphone: ['Microphone', '麦克风'], speaker: ['Speaker', '扬声器'], display: ['Display', '显示器'] };
     const main = document.querySelector('main');
     const session = document.getElementById('session');
     const node = (tag, text, className) => {
@@ -46,7 +49,7 @@
     const cell = (row, text) => { const element = node('td', text); element.dataset.userContent = ''; row.append(element); return element; };
     const formatDate = value => new Date(value).toLocaleString(document.documentElement.lang);
     const panels = new Map();
-    const names = { overview: ['Overview', '概览'], cameras: ['Cameras', '摄像机管理'], images: ['Images', '图片管理'], releases: ['Releases', '发布历史'], activity: ['Activity', '操作记录'], settings: ['Settings', '设置'], editor: ['Camera editor', '摄像机编辑'] };
+    const names = { overview: ['Overview', '概览'], cameras: ['Devices', '设备管理'], images: ['Images', '图片管理'], releases: ['Releases', '发布历史'], activity: ['Activity', '操作记录'], settings: ['Settings', '设置'], editor: ['Device editor', '设备编辑'] };
     const nav = node('nav', undefined, 'admin-nav');
     nav.setAttribute('aria-label', t('Administration navigation', '后台导航'));
     const workspace = node('div', undefined, 'admin-workspace');
@@ -101,7 +104,7 @@
     oldHeading?.remove();
     const cameraForm = document.getElementById('camera');
     editor.append(cameraForm);
-    editor.prepend(node('p', t('Save a draft, preview it, then select it for a local resource release.', '先保存草稿并预览，再选择要纳入本地资源版本的摄像机。')));
+    editor.prepend(node('p', t('Save a draft, preview it, then select it for a local resource release.', '先保存草稿并预览，再选择要纳入本地资源版本的设备。')));
     cameraForm.addEventListener('input', () => { dirty = true; });
     cameraForm.addEventListener('change', () => { dirty = true; });
     const cancel = document.getElementById('cancel-edit');
@@ -122,7 +125,7 @@
     const oldReleases = document.getElementById('releases');
     oldReleases.before(releaseTools);
     const releaseTableHost = node('div'); oldReleases.before(releaseTableHost); oldReleases.remove();
-    const releaseBody = table(releaseTableHost, [t('Published', '发布时间'), t('Version', '版本'), t('Camera count', '摄像机数量'), t('State', '状态'), t('Actions', '操作')]);
+    const releaseBody = table(releaseTableHost, [t('Published', '发布时间'), t('Version', '版本'), t('Device count', '设备数量'), t('State', '状态'), t('Actions', '操作')]);
     releaseBody.id = 'releases';
     let releasePage = 1;
     const releasePager = node('div', undefined, 'admin-toolbar');
@@ -150,7 +153,7 @@
     if (sourceEditorLink) nav.append(sourceEditorLink);
     const preview = document.getElementById('saved-preview');
     const previewDialog = node('dialog', undefined, 'admin-preview-dialog');
-    previewDialog.setAttribute('aria-label', t('Camera preview', '摄像机预览'));
+    previewDialog.setAttribute('aria-label', t('Device preview', '设备预览'));
     previewDialog.append(button('Close preview', '关闭预览', () => previewDialog.close()), preview);
     main.append(previewDialog);
     const oldList = document.getElementById('cameras');
@@ -160,15 +163,16 @@
     search.type = 'search';
     search.placeholder = t('Brand, model, mode or ID', '品牌、型号、模式或 ID');
     const brand = field(tools, 'Brand', '品牌', select([['', t('All brands', '全部品牌')]]));
+    const deviceType = field(tools, 'Device type', '设备类型', select([['', t('All types', '全部类型')], ...Object.entries(typeLabels).map(([value, labels]) => [value, t(...labels)])]));
     const state = field(tools, 'Status', '状态', select([['draft', t('Active drafts', '使用中的草稿')], ['archived', t('Archived', '已归档')], ['', t('All statuses', '全部状态')]]));
     const sort = field(tools, 'Sort', '排序', select([['latest', t('Recently updated', '最近更新')], ['model', t('Model', '型号')], ['brand', t('Brand', '品牌')]]));
-    tools.append(button('New camera', '新增摄像机', () => { if (navigate('editor')) { resetCameraForm(); dirty = false; cancel.hidden = false; } }));
+    tools.append(button('New device', '新增设备', () => { if (navigate('editor')) { resetCameraForm(); dirty = false; cancel.hidden = false; } }));
     tools.append(button('Refresh', '刷新', () => loadCameras()));
     cameraPanel.append(tools);
     const bulk = node('div', undefined, 'admin-toolbar');
-    bulk.append(button('Select this page', '勾选本页', () => { visibleCameras().forEach(camera => { if (camera.status !== 'archived' && ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0)) selectedCameraIds.add(camera.id); }); renderCameras(); updateSelection(); }), button('Clear selection', '清空勾选', () => { selectedCameraIds.clear(); renderCameras(); updateSelection(); }), button('Review release', '前往发布核对', () => navigate('releases')));
+    bulk.append(button('Select this page', '勾选本页', () => { visibleCameras().forEach(camera => { if (camera.status !== 'archived' && isReady(camera)) selectedCameraIds.add(camera.id); }); renderCameras(); updateSelection(); }), button('Clear selection', '清空勾选', () => { selectedCameraIds.clear(); renderCameras(); updateSelection(); }), button('Review release', '前往发布核对', () => navigate('releases')));
     cameraPanel.append(bulk);
-    const cameraBody = table(cameraPanel, [t('Select', '选择'), t('Camera', '摄像机'), t('Specifications', '规格'), t('Status / revision', '状态／修订'), t('Updated', '更新时间'), t('Actions', '操作')]);
+    const cameraBody = table(cameraPanel, [t('Select', '选择'), t('Device', '设备'), t('Device type', '设备类型'), t('Specifications', '规格'), t('Status / revision', '状态／修订'), t('Updated', '更新时间'), t('Actions', '操作')]);
     cameraBody.id = 'cameras';
     const pager = node('div', undefined, 'admin-toolbar');
     const pageInfo = node('span');
@@ -182,24 +186,25 @@
     cameraPanel.append(empty);
     function filteredCameras() {
         const query = search.value.trim().toLowerCase();
-        return cameras.filter(camera => (!query || [camera.brand, camera.model, camera.mode, camera.id].join(' ').toLowerCase().includes(query)) && (!brand.value || camera.brand === brand.value) && (!state.value || (camera.status || 'draft') === state.value))
+        return cameras.filter(camera => (!query || [camera.brand, camera.model, camera.mode, camera.id].join(' ').toLowerCase().includes(query)) && (!brand.value || camera.brand === brand.value) && (!deviceType.value || (camera.deviceType || 'camera') === deviceType.value) && (!state.value || (camera.status || 'draft') === state.value))
             .sort((a, b) => sort.value === 'latest' ? (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt) : a[sort.value].localeCompare(b[sort.value]));
     }
     function visibleCameras() { const size = Number(pageSize.value); return filteredCameras().slice((cameraPage - 1) * size, cameraPage * size); }
     function cameraRow(camera) {
-        const ready = ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0);
+        const ready = isReady(camera);
         const row = node('tr');
         const checkbox = node('input');
         checkbox.type = 'checkbox';
         checkbox.dataset.cameraId = camera.id;
         checkbox.checked = selectedCameraIds.has(camera.id);
         checkbox.disabled = camera.status === 'archived' || !ready;
-        checkbox.setAttribute('aria-label', t('Include camera: ', '选择摄像机：') + camera.brand + ' ' + camera.model);
+        checkbox.setAttribute('aria-label', t('Include device: ', '选择设备：') + camera.brand + ' ' + camera.model);
         checkbox.addEventListener('change', () => { if (checkbox.checked) selectedCameraIds.add(camera.id); else selectedCameraIds.delete(camera.id); updateSelection(); });
         cell(row).append(checkbox);
         const identity = cell(row);
         identity.append(node('strong', camera.brand + ' ' + camera.model), node('small', camera.id));
-        cell(row, `${camera.horizontalFov}° · ${camera.width} × ${camera.depth} × ${camera.height} mm`).append(node('small', camera.mode));
+        cell(row, t(...typeLabels[camera.deviceType || 'camera']));
+        cell(row, `${hasCoverage(camera) ? camera.horizontalFov + '° · ' : ''}${camera.width} × ${camera.depth} × ${camera.height} mm`).append(node('small', camera.mode));
         cell(row, `${camera.status === 'archived' ? t('Archived', '已归档') : ready ? t('Ready draft', '资料完整的草稿') : t('Parameters required', '待补齐参数')} · r${camera.revision || 1}`);
         cell(row, formatDate(camera.updatedAt || camera.createdAt));
         const actions = cell(row);
@@ -207,7 +212,7 @@
             if (active === 'editor' && dirty && !confirm(t('Discard unsaved changes?', '放弃尚未保存的修改？'))) return;
             editCamera(camera.id);
         }), button(camera.status === 'archived' ? 'Restore' : 'Archive', camera.status === 'archived' ? '恢复' : '归档', () => archiveCamera(camera)));
-        if (ready) {
+        if (ready && hasCoverage(camera)) {
             const originalEditor = node('a', t('Preview in editor', '在原编辑器中预览'));
             originalEditor.href = '/api/admin/editor-preview?camera=' + encodeURIComponent(camera.id);
             originalEditor.target = '_blank';
@@ -224,9 +229,9 @@
         pageInfo.textContent = t(`Page ${cameraPage} / ${pages}, ${count} cameras`, `第 ${cameraPage}／${pages} 页，共 ${count} 台`);
         previous.disabled = cameraPage <= 1;
         next.disabled = cameraPage >= pages;
-        empty.textContent = count ? '' : t('No cameras match. Change filters or add a camera.', '没有符合条件的摄像机，请调整筛选或新增摄像机。');
+        empty.textContent = count ? '' : t('No devices match. Change filters or add a device.', '没有符合条件的设备，请调整筛选或新增设备。');
     }
-    for (const control of [search, brand, state, sort, pageSize]) control.addEventListener(control === search ? 'input' : 'change', () => { cameraPage = 1; renderCameras(); });
+    for (const control of [search, brand, deviceType, state, sort, pageSize]) control.addEventListener(control === search ? 'input' : 'change', () => { cameraPage = 1; renderCameras(); });
     async function api(path, data) {
         const response = await fetch('/api/admin/' + path, { cache: 'no-store', ...(data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}) });
         const result = await response.json();
@@ -238,20 +243,20 @@
         const archived = camera.status === 'archived';
         if (!confirm(t(`${archived ? 'Restore' : 'Archive'} ${camera.brand} ${camera.model}? Historical releases are retained.`, `确认${archived ? '恢复' : '归档'} ${camera.brand} ${camera.model}？历史版本会保留。`))) return;
         try {
-            await api('cameras/' + camera.id + '/' + (archived ? 'restore' : 'archive'), { expectedRevision: camera.revision || 1 });
+            await api('devices/' + camera.id + '/' + (archived ? 'restore' : 'archive'), { expectedRevision: camera.revision || 1 });
             selectedCameraIds.delete(camera.id);
             await loadCameras();
-            document.getElementById('status').textContent = t('Camera status updated.', '摄像机状态已更新。');
+            document.getElementById('status').textContent = t('Device status updated.', '设备状态已更新。');
         } catch (error) { document.getElementById('status').textContent = error.message; }
     }
     function renderOverview() {
         overview.replaceChildren();
         const stats = node('dl', undefined, 'admin-stats');
-        for (const [label, value] of [[t('Active cameras', '使用中的摄像机'), cameras.filter(camera => camera.status !== 'archived').length], [t('Archived cameras', '已归档摄像机'), cameras.filter(camera => camera.status === 'archived').length], [t('Image references', '图片引用'), cameras.reduce((sum, camera) => sum + camera.imageRoles.length, 0)], [t('Saved releases', '历史资源版本'), releases.releases.length]]) {
+        for (const [label, value] of [[t('Active devices', '使用中的设备'), cameras.filter(camera => camera.status !== 'archived').length], [t('Archived devices', '已归档设备'), cameras.filter(camera => camera.status === 'archived').length], [t('Image references', '图片引用'), cameras.reduce((sum, camera) => sum + camera.imageRoles.length, 0)], [t('Saved releases', '历史资源版本'), releases.releases.length]]) {
             const entry = node('div'); entry.append(node('dt', label), node('dd', String(value))); stats.append(entry);
         }
         overview.append(stats, node('h2', t('Current resource version', '当前资源版本')), node('p', releases.current.releaseId || t('No resource version published.', '尚未发布资源版本。')), node('p', t('Local management only. The public editor catalogue is not connected.', '当前为本地资源管理，尚未连接公网编辑器目录。')));
-        overview.append(button('Manage cameras', '管理摄像机', () => navigate('cameras')), button('Review releases', '查看发布历史', () => navigate('releases')));
+        overview.append(button('Manage devices', '管理设备', () => navigate('cameras')), button('Review releases', '查看发布历史', () => navigate('releases')));
     }
     let imageData = [];
     let imagePage = 1;
@@ -260,8 +265,8 @@
     imageSearch.type = 'search';
     const imageType = field(imageTools, 'Format', '格式', select([['', t('All formats', '全部格式')], ['image/png', 'PNG'], ['image/jpeg', 'JPEG']]));
     const imageRole = field(imageTools, 'Usage', '用途', select([['', t('All usages', '全部用途')], ['top', t('Top view', '俯视图')], ['thumbnail', t('Menu thumbnail', '菜单缩略图')]]));
-    imagePanel.append(node('p', t('Images are attached to camera revisions. Replace them through the camera editor. Historical snapshots retain their copies.', '图片随摄像机修订保存，通过编辑摄像机替换。历史快照保留原图。')), imageTools);
-    const imageBody = table(imagePanel, [t('Related camera', '关联摄像机'), t('Usage', '用途'), t('Format / size', '格式／大小'), t('Content hash', '内容哈希'), t('Actions', '操作')]);
+    imagePanel.append(node('p', t('Images are attached to camera revisions. Replace them through the camera editor. Historical snapshots retain their copies.', '图片随设备修订保存，通过编辑设备替换。历史快照保留原图。')), imageTools);
+    const imageBody = table(imagePanel, [t('Related device', '关联设备'), t('Usage', '用途'), t('Format / size', '格式／大小'), t('Content hash', '内容哈希'), t('Actions', '操作')]);
     const imagePager = node('div', undefined, 'admin-toolbar');
     const imageInfo = node('span');
     const imagePrevious = button('Previous', '上一页', () => { imagePage--; renderImages(); });
@@ -280,7 +285,7 @@
             const image = node('img'); image.src = '/api/admin/images/' + asset.cameraId + '/' + asset.role + '?revision=' + asset.revision; image.alt = asset.brand + ' ' + asset.model; image.loading = 'lazy'; image.className = 'admin-asset-thumbnail'; related.prepend(image);
             cell(row, asset.role === 'top' ? t('Top view', '俯视图') : t('Menu thumbnail', '菜单缩略图'));
             cell(row, `${asset.type} · ${(asset.size / 1024).toFixed(1)} KB`); const hash = cell(row, asset.hash.slice(0, 16) + '…'); hash.title = asset.hash;
-            cell(row).append(button('Preview', '预览', () => previewCamera(asset.cameraId)), button('Replace in camera', '在摄像机中替换', () => editCamera(asset.cameraId))); return row;
+            cell(row).append(button('Preview', '预览', () => previewCamera(asset.cameraId)), button('Replace in device', '在设备中替换', () => editCamera(asset.cameraId))); return row;
         }));
         imageInfo.textContent = t(`${filtered.length} image references, page ${imagePage}/${pages}`, `共 ${filtered.length} 个图片引用，第 ${imagePage}／${pages} 页`);
         imagePrevious.disabled = imagePage <= 1; imageNext.disabled = imagePage >= pages;
@@ -297,7 +302,7 @@
     const activityPrevious = button('Previous', '上一页', () => { activityPage--; renderActivity(); });
     const activityNext = button('Next', '下一页', () => { activityPage++; renderActivity(); });
     const activityPager = node('div', undefined, 'admin-toolbar'); activityPager.append(activityPrevious, activityInfo, activityNext); activityPanel.append(activityPager);
-    const actionLabels = { 'session.login': ['Sign in', '登录'], 'session.logout': ['Sign out', '退出登录'], 'camera.create': ['Create camera', '新增摄像机'], 'camera.update': ['Edit camera', '编辑摄像机'], 'camera.archive': ['Archive camera', '归档摄像机'], 'camera.restore': ['Restore camera', '恢复摄像机'], 'release.publish': ['Publish resources', '发布资源'], 'release.rollback': ['Restore resources', '恢复资源版本'] };
+    const actionLabels = { 'session.login': ['Sign in', '登录'], 'session.logout': ['Sign out', '退出登录'], 'camera.create': ['Create device', '新增设备'], 'camera.update': ['Edit device', '编辑设备'], 'camera.archive': ['Archive device', '归档设备'], 'camera.restore': ['Restore device', '恢复设备'], 'release.publish': ['Publish resources', '发布资源'], 'release.rollback': ['Restore resources', '恢复资源版本'] };
     async function loadActivity() { try { events = (await api('activity')).events; if (!session.hidden) renderActivity(); } catch (error) { document.getElementById('status').textContent = error.message; } }
     function renderActivity() {
         const query = activitySearch.value.toLowerCase();

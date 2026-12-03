@@ -53,7 +53,7 @@ login.addEventListener('submit', async event => {
 
 async function loadCameras() {
     try {
-        const response = await fetch('/api/admin/cameras', { cache: 'no-store' });
+        const response = await fetch('/api/admin/devices', { cache: 'no-store' });
         if (response.status === 401) { show(false); return; }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
@@ -147,7 +147,7 @@ async function releaseAction(action, data, button) {
 }
 function updateSelection() {
     const count = selectedCameraIds.size;
-    document.getElementById('release-selection').textContent = window.VRDAdminText(`Selected cameras: ${count}`, `已选择 ${count} 台摄像机`);
+    document.getElementById('release-selection').textContent = window.VRDAdminText(`Selected devices: ${count}`, `已选择 ${count} 台设备`);
     document.getElementById('publish-resources').disabled = releaseBusy || count === 0 || count > 100;
     window.dispatchEvent(new CustomEvent('vrd:adminselection', { detail: [...selectedCameraIds] }));
 }
@@ -170,7 +170,7 @@ async function inspectRelease(id) {
         document.getElementById('release-preview-title').textContent = window.VRDAdminText('Resource version: ', '资源版本：') + id;
         document.getElementById('release-cameras').replaceChildren(...data.release.cameras.map(camera => {
             const item = document.createElement('li');
-            item.textContent = `${camera.brand} ${camera.model} · ${camera.horizontalFov}° · ${camera.width} × ${camera.depth} × ${camera.height} mm`;
+            item.textContent = `${camera.brand} ${camera.model} · ${camera.horizontalFov === undefined ? '' : camera.horizontalFov + '° · '}${camera.width} × ${camera.depth} × ${camera.height} mm`;
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'button';
@@ -187,7 +187,7 @@ async function previewCamera(id, releaseId) {
     const panel = document.getElementById('saved-preview');
     panel.hidden = true;
     try {
-        const path = releaseId ? '/api/admin/releases/' + encodeURIComponent(releaseId) + '/cameras/' : '/api/admin/cameras/';
+        const path = releaseId ? '/api/admin/releases/' + encodeURIComponent(releaseId) + '/cameras/' : '/api/admin/devices/';
         const response = await fetch(path + encodeURIComponent(id), { cache: 'no-store' });
         if (response.status === 401) { show(false); return; }
         const data = await response.json();
@@ -196,11 +196,14 @@ async function previewCamera(id, releaseId) {
         if (session.hidden) return;
         previewId = id;
         previewReleaseId = releaseId;
-        document.getElementById('saved-context').textContent = releaseId ? window.VRDAdminText('Saved snapshot: ', '已保存快照：') + releaseId : window.VRDAdminText('Camera draft', '摄像机草稿');
+        document.getElementById('saved-context').textContent = releaseId ? window.VRDAdminText('Saved snapshot: ', '已保存快照：') + releaseId : window.VRDAdminText('Device draft', '设备草稿');
         document.getElementById('saved-title').textContent = camera.brand + ' ' + camera.model;
         document.getElementById('saved-specifications').textContent = window.VRDAdminText(`${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}.`, `${camera.width} × ${camera.depth} × ${camera.height} 毫米（宽 × 深 × 高）。水平视场角 ${camera.horizontalFov}°。模式：${camera.mode}。`);
         const missing = window.VRDAdminText('Not provided', '未填写');
-        document.getElementById('saved-specifications').textContent += window.VRDAdminText(` Telephoto HFOV: ${camera.teleHorizontalFov ?? missing}°. Framing distances: ${camera.onePersonDistance ?? missing} m / ${camera.twoPersonDistance ?? missing} m.`, ` 远摄水平角：${camera.teleHorizontalFov ?? missing}°。构图距离：${camera.onePersonDistance ?? missing} 米／${camera.twoPersonDistance ?? missing} 米。`);
+        const hasCamera = (camera.deviceType || 'camera') === 'camera' || camera.hasCamera === true;
+        document.getElementById('coverage-preview-note').textContent = hasCamera ? window.VRDAdminText('Complete camera parameters can be previewed in the original editor from the device list.', '构图参数完整后，可从设备列表打开原编辑器预览。') : window.VRDAdminText('Device information and images only. No coverage calculation is performed for this device.', '此设备仅展示资料与图片，未进行覆盖计算。');
+        if (!hasCamera) document.getElementById('saved-specifications').textContent = `${camera.width} × ${camera.depth} × ${camera.height} mm`;
+        if (hasCamera) document.getElementById('saved-specifications').textContent += window.VRDAdminText(` Telephoto HFOV: ${camera.teleHorizontalFov ?? missing}°. Framing distances: ${camera.onePersonDistance ?? missing} m / ${camera.twoPersonDistance ?? missing} m.`, ` 远摄水平角：${camera.teleHorizontalFov ?? missing}°。构图距离：${camera.onePersonDistance ?? missing} 米／${camera.twoPersonDistance ?? missing} 米。`);
         document.getElementById('saved-source').textContent = window.VRDAdminText('Specification source: ', '规格来源：') + camera.source;
         for (const role of ['top', 'thumbnail']) {
             const image = camera.images[role];
@@ -214,9 +217,25 @@ async function previewCamera(id, releaseId) {
 
 const cameraForm = document.getElementById('camera');
 const imageUrls = new Map();
+function updateDeviceFields() {
+    const type = cameraForm.elements.deviceType.value;
+    document.getElementById('has-camera-field').hidden = type !== 'videoEndpoint';
+    const hasCamera = type === 'camera' || (type === 'videoEndpoint' && cameraForm.elements.hasCamera.checked);
+    cameraForm.querySelectorAll('[data-camera-only]').forEach(element => { element.hidden = !hasCamera; });
+    for (const name of ['mode', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
+        const input = cameraForm.elements[name];
+        input.closest('label').hidden = !hasCamera;
+        input.disabled = !hasCamera;
+        input.required = hasCamera && ['mode', 'horizontalFov'].includes(name);
+    }
+}
+cameraForm.elements.deviceType.addEventListener('change', updateDeviceFields);
+cameraForm.elements.hasCamera.addEventListener('change', updateDeviceFields);
 function resetCameraForm() {
     editingCamera = undefined;
     cameraForm.reset();
+    cameraForm.elements.deviceType.disabled = false;
+    updateDeviceFields();
     document.getElementById('edit-context').textContent = '';
     document.getElementById('cancel-edit').hidden = true;
     for (const role of ['top', 'thumbnail']) {
@@ -230,13 +249,17 @@ function resetCameraForm() {
 document.getElementById('cancel-edit').addEventListener('click', resetCameraForm);
 async function editCamera(id) {
     try {
-        const response = await fetch('/api/admin/cameras/' + encodeURIComponent(id), { cache: 'no-store' });
+        const response = await fetch('/api/admin/devices/' + encodeURIComponent(id), { cache: 'no-store' });
         if (response.status === 401) { show(false); return; }
         const data = await response.json();
         if (!response.ok) throw new Error(data.error);
         if (session.hidden) return;
         resetCameraForm();
         editingCamera = data.camera;
+        cameraForm.elements.deviceType.value = editingCamera.deviceType || 'camera';
+        cameraForm.elements.deviceType.disabled = true;
+        cameraForm.elements.hasCamera.checked = editingCamera.hasCamera === true;
+        updateDeviceFields();
         for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) cameraForm.elements[field].value = editingCamera[field] ?? '';
         for (const role of ['top', 'thumbnail']) {
             cameraForm.elements[role].required = false;
@@ -286,14 +309,17 @@ cameraForm.addEventListener('submit', async event => {
     status.textContent = 'Saving draft…';
     try {
         const data = Object.fromEntries(new FormData(cameraForm));
-        for (const field of ['width', 'depth', 'height', 'horizontalFov']) data[field] = Number(data[field]);
+        data.deviceType = cameraForm.elements.deviceType.value;
+        data.hasCamera = data.deviceType === 'camera' || (data.deviceType === 'videoEndpoint' && cameraForm.elements.hasCamera.checked);
+        for (const field of ['width', 'depth', 'height']) data[field] = Number(data[field]);
+        if (data.hasCamera) data.horizontalFov = Number(data.horizontalFov);
         for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
-            if (data[field] === '') delete data[field];
+            if (data[field] === '' || data[field] === undefined) delete data[field];
             else data[field] = Number(data[field]);
         }
         data.images = {};
         for (const role of ['top', 'thumbnail']) { data.images[role] = data[role]?.size ? await encodeImage(data[role]) : editingCamera?.images[role]; delete data[role]; }
-        const path = editingCamera ? '/api/admin/cameras/' + encodeURIComponent(editingCamera.id) + '/update' : '/api/admin/cameras';
+        const path = editingCamera ? '/api/admin/devices/' + encodeURIComponent(editingCamera.id) + '/update' : '/api/admin/devices';
         if (editingCamera) data.expectedRevision = editingCamera.revision || 1;
         const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
         const result = await response.json();
@@ -301,7 +327,7 @@ cameraForm.addEventListener('submit', async event => {
         if (!response.ok) throw new Error(result.error);
         resetCameraForm();
         await loadCameras();
-        status.textContent = 'Camera draft saved. It has not been published.';
+        status.textContent = 'Device draft saved. It has not been published.';
         window.dispatchEvent(new Event('vrd:adminsaved'));
     } catch (error) { status.textContent = error.message; }
     finally { button.disabled = false; }

@@ -6,12 +6,15 @@ const directory = resolve(process.env.VRD_DATA_DIR || '.vrd-data');
 const text = (value, limit = 200) => typeof value === 'string' && value.trim().length > 0 && value.length <= limit;
 
 function validateCamera(data) {
-    if (!data || !text(data.brand) || !text(data.model) || !text(data.mode) || !text(data.source, 2000)) throw new Error('Brand, model, fixed picture mode and specification source are required.');
+    const deviceType = data?.deviceType || 'camera';
+    if (!['camera', 'videoEndpoint', 'microphone', 'speaker', 'display'].includes(deviceType)) throw new Error('Invalid device type.');
+    const hasCamera = deviceType === 'camera' || (deviceType === 'videoEndpoint' && data.hasCamera === true);
+    if (!data || !text(data.brand) || !text(data.model) || (hasCamera && !text(data.mode)) || !text(data.source, 2000)) throw new Error('Brand, model, fixed picture mode and specification source are required.');
     let source;
     try { source = new URL(data.source); } catch { throw new Error('Provide an HTTP or HTTPS specification source.'); }
     if (!['http:', 'https:'].includes(source.protocol)) throw new Error('Provide an HTTP or HTTPS specification source.');
     for (const field of ['width', 'depth', 'height']) if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] <= 0 || data[field] > 10000) throw new Error('Dimensions must be positive millimeters, up to 10000.');
-    if (typeof data.horizontalFov !== 'number' || !Number.isFinite(data.horizontalFov) || data.horizontalFov <= 0 || data.horizontalFov >= 180) throw new Error('Provide a verified horizontal FOV between 0 and 180 degrees.');
+    if (hasCamera && (typeof data.horizontalFov !== 'number' || !Number.isFinite(data.horizontalFov) || data.horizontalFov <= 0 || data.horizontalFov >= 180)) throw new Error('Provide a verified horizontal FOV between 0 and 180 degrees.');
     const images = {};
     for (const role of ['top', 'thumbnail']) {
         const image = data.images?.[role];
@@ -23,13 +26,13 @@ function validateCamera(data) {
         images[role] = { type: image.type, base64: bytes.toString('base64') };
     }
     const framing = {};
-    for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
+    for (const field of hasCamera ? ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'] : []) {
         if (data[field] === undefined || data[field] === null || data[field] === '') continue;
         const limit = field === 'teleHorizontalFov' ? 180 : 1000;
         if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] <= 0 || data[field] >= limit) throw new Error('Framing parameters must be positive numbers. Telephoto FOV must be below 180 degrees; distances must be below 1000 meters.');
         framing[field] = data[field];
     }
-    return { brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, ...framing, images };
+    return { deviceType, hasCamera, brand: data.brand.trim(), model: data.model.trim(), mode: hasCamera ? data.mode.trim() : '', source: source.href, width: data.width, depth: data.depth, height: data.height, ...(hasCamera ? { horizontalFov: data.horizontalFov, ...framing } : {}), images };
 }
 
 export async function createCamera(data) {
@@ -50,6 +53,7 @@ export async function updateCamera(id, data, status) {
     try {
         const previous = await getCamera(id);
         if (!previous) throw new Error('Camera not found.');
+        if ((previous.deviceType || 'camera') !== fields.deviceType) throw new Error('Device type cannot change after creation. Create a new device instead.');
         if (data.expectedRevision !== (previous.revision || 1)) throw new Error('Camera changed. Reload the draft before saving.');
         const camera = { ...fields, id, revision: (previous.revision || 1) + 1, status: status || previous.status || 'draft', createdAt: previous.createdAt, updatedAt: new Date().toISOString() };
         const temporary = resolve(directory, id + '-' + randomUUID() + '.tmp');

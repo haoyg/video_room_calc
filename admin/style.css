@@ -47,6 +47,7 @@ li input[type="checkbox"] { display: inline-block; width: auto; margin: 0 8px 0 
 .admin-panel[data-view="editor"] { max-width: 900px; }
 .admin-panel[data-view="editor"] #camera { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
 #camera > p, #camera > button { grid-column: 1 / -1; }
+#camera input[type="checkbox"] { display: inline-block; width: auto; margin: 0 8px 0 0; }
 .admin-preview-dialog { width: min(800px, calc(100vw - 32px)); max-height: calc(100vh - 40px); overflow: auto; background: var(--mds-color-theme-background-solid-primary-normal); color: var(--mds-color-theme-text-primary-normal); border: 1px solid var(--mds-color-theme-outline-secondary-normal); border-radius: 8px; padding: 24px; }
 .resource-admin #status { position: fixed; bottom: 0; left: 0; right: 0; z-index: 101; margin: 0; padding: 10px 20px; background: var(--mds-color-theme-background-solid-primary-normal); border-top: 1px solid var(--mds-color-theme-outline-secondary-normal); }
 @media (max-width: 800px) {

@@ -23,10 +23,12 @@
       <button class="button" type="submit">Sign in</button>
     </form>
     <section id="session" hidden>
-      <h2>Camera drafts</h2>
-      <p>Drafts are private. Saving does not publish a camera or change the editor catalogue.</p>
+      <h2>Device drafts</h2>
+      <p>Drafts are private. Saving does not publish a device or change the editor catalogue.</p>
       <form id="camera">
         <p id="edit-context"></p>
+        <label>Device type<select name="deviceType"><option value="camera">Camera</option><option value="videoEndpoint">Video endpoint</option><option value="microphone">Microphone</option><option value="speaker">Speaker</option><option value="display">Display</option></select></label>
+        <label id="has-camera-field" hidden><input name="hasCamera" type="checkbox">Integrated camera</label>
         <label>Brand<input name="brand" required maxlength="200"></label>
         <label>Model<input name="model" required maxlength="200"></label>
         <label>Fixed picture mode<input name="mode" required maxlength="200" placeholder="Mode as stated in the specification"></label>
@@ -34,26 +36,26 @@
         <label>Depth (mm)<input name="depth" type="number" min="0.01" max="10000" step="any" required></label>
         <label>Height (mm)<input name="height" type="number" min="0.01" max="10000" step="any" required></label>
         <label>Verified horizontal FOV (degrees)<input name="horizontalFov" type="number" min="0.01" max="179.99" step="any" required></label>
-        <p>Use a verified horizontal angle for a fixed picture mode. Do not enter diagonal FOV or PTZ movement range.</p>
+        <p data-camera-only>Use a verified horizontal angle for a fixed picture mode. Do not enter diagonal FOV or PTZ movement range.</p>
         <label>Telephoto horizontal FOV (degrees)<input name="teleHorizontalFov" type="number" min="0.01" max="179.99" step="any"></label>
         <label>Single person framing distance (meters)<input name="onePersonDistance" type="number" min="0.001" max="999.999" step="any"></label>
         <label>Two person framing distance (meters)<input name="twoPersonDistance" type="number" min="0.001" max="999.999" step="any"></label>
-        <p>These fields may be left empty in drafts, but must be verified and completed before publishing. No values are inferred.</p>
+        <p data-camera-only>These fields may be left empty in drafts, but must be verified and completed before publishing. No values are inferred.</p>
         <label>Specification source URL<input name="source" type="url" required maxlength="2000"></label>
         <label>Top view image, PNG or JPEG, up to 2 MB<input name="top" type="file" accept="image/png,image/jpeg" required></label>
         <img id="preview-top" alt="Top view preview" hidden>
         <label>Menu thumbnail, PNG or JPEG, up to 2 MB<input name="thumbnail" type="file" accept="image/png,image/jpeg" required></label>
         <img id="preview-thumbnail" alt="Menu thumbnail preview" hidden>
-        <button class="button" type="submit">Save camera draft</button>
+        <button class="button" type="submit">Save device draft</button>
         <button class="button" id="cancel-edit" type="button" hidden>Cancel draft editing</button>
       </form>
       <ul id="cameras"></ul>
       <section aria-label="Local resource releases">
         <h2>Local resource releases</h2>
         <p>Creates a private resource snapshot. This does not deploy the website or change its editor catalogue.</p>
-        <p>Each release contains only the selected cameras. Include every camera required in this resource version.</p>
+        <p>Each release contains only the selected devices. Include every device required in this resource version.</p>
         <p id="release-selection" role="status"></p>
-        <button class="button" id="publish-resources" type="button" disabled>Publish selected cameras locally</button>
+        <button class="button" id="publish-resources" type="button" disabled>Publish selected devices locally</button>
         <p id="current-release"></p>
         <ul id="releases"></ul>
         <section id="release-preview" hidden aria-label="Resource version contents">
@@ -62,14 +64,14 @@
           <ul id="release-cameras"></ul>
         </section>
       </section>
-      <section id="saved-preview" hidden aria-label="Saved camera preview">
+      <section id="saved-preview" hidden aria-label="Saved device preview">
         <h2 id="saved-title"></h2>
         <p id="saved-context"></p>
         <p id="saved-specifications"></p>
         <p id="saved-source"></p>
         <figure><img id="saved-top" alt="Saved top view"><figcaption>Top view</figcaption></figure>
         <figure><img id="saved-thumbnail" alt="Saved menu thumbnail"><figcaption>Menu thumbnail</figcaption></figure>
-        <p>Coverage preview is pending confirmation of the parameters required by the existing editor. No coverage result is calculated here.</p>
+        <p id="coverage-preview-note">Coverage preview is pending confirmation of the parameters required by the existing editor. No coverage result is calculated here.</p>
       </section>
       <a href="/RoomCalculator.html">Open existing editor</a>
       <button class="button" id="logout" type="button">Sign out</button>

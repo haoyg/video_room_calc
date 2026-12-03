@@ -11,6 +11,12 @@ language. Translation covers form labels, draft summaries, previews and known
 API errors. User entered device names, specifications and URLs are preserved.
 The editor itself is not translated by this administration module.
 
+The device form supports cameras, video endpoints, microphones, speakers and
+displays. A type filter is available in the equipment list. Camera-specific
+fields are shown only for cameras and explicitly camera-equipped endpoints.
+Type is locked when editing an existing device; IDs and prior records remain
+compatible. Device-wide management replaces the separate camera navigation.
+
 The local resource administration shell (`admin/shell.js`) provides six views:
 overview, cameras, images, releases, activity and settings. It reuses Momentum
 tokens and the editor controls. Camera rows support search, brand and status

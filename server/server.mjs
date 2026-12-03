@@ -27,11 +27,13 @@ function json(res, status, value) {
 http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
+        url.pathname = url.pathname.replace(/^\/api\/admin\/devices(?=\/|$)/, '/api/admin/cameras');
         if (url.pathname === '/api/admin/editor-preview' && req.method === 'GET') {
             const token = /(?:^|;\s*)vrd_session=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
             if (!(sessions.get(token) > Date.now())) return json(res, 401, { error: 'Sign in required.' });
             const camera = await getCamera(url.searchParams.get('camera'));
             if (!camera) return json(res, 404, { error: 'Camera not found.' });
+            if ((camera.deviceType || 'camera') !== 'camera' && !camera.hasCamera) return json(res, 409, { error: 'This device has no camera coverage preview.' });
             if (!['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0)) return json(res, 409, { error: 'Complete telephoto horizontal FOV and both framing distances before publishing.' });
             const html = (await readFile(resolve(root, 'RoomCalculator.html'), 'utf8'))
                 .replace('<head>', '<head><base href="/"><script src="/admin/preview-isolation.js"></script>')
