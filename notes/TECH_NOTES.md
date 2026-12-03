@@ -61,6 +61,14 @@ Camera drafts optionally store `teleHorizontalFov` in degrees and
 all three explicit positive values. Incomplete drafts remain editable and
 are not selectable for release. Old snapshots are still readable. These
 fields do not alter built in camera records or the rendering formulas.
+Complete drafts have an administrator-only preview link. The server serves
+the original editor with a preview bootstrap and adapter, mapping the stored
+angles and meter distances directly to its existing camera fields. Preview
+storage is in memory, IndexedDB names are unique to the preview, and service
+worker registration is disabled. Temporary catalogue entries are confined to
+that page. Native save and new-room controls are disabled. No published
+catalogue integration is enabled by this preview. It starts with a 6 by 8 m
+example room and does not load the administrator's existing designs.
 
 The management shell adds searchable and paginated resource tables,
 archive/restore, image metadata and protected image responses, release

@@ -207,6 +207,13 @@
             if (active === 'editor' && dirty && !confirm(t('Discard unsaved changes?', '放弃尚未保存的修改？'))) return;
             editCamera(camera.id);
         }), button(camera.status === 'archived' ? 'Restore' : 'Archive', camera.status === 'archived' ? '恢复' : '归档', () => archiveCamera(camera)));
+        if (ready) {
+            const originalEditor = node('a', t('Preview in editor', '在原编辑器中预览'));
+            originalEditor.href = '/api/admin/editor-preview?camera=' + encodeURIComponent(camera.id);
+            originalEditor.target = '_blank';
+            originalEditor.rel = 'noopener';
+            actions.append(originalEditor);
+        }
         return row;
     }
     function renderCameras() {

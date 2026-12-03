@@ -31,6 +31,8 @@ test('private camera drafts persist and validate uploads', async () => {
         await start();
         assert.equal((await request('/api/admin/cameras', null, false)).status, 401);
         await login();
+        assert.equal((await request('/api/admin/editor-preview?camera=vrd_invalid', null, false)).status, 401);
+        assert.equal((await request('/api/admin/editor-preview?camera=vrd_invalid')).status, 404);
         const image = { type: 'image/png', base64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=' };
         const camera = { brand: 'Test', model: 'Fixed camera', mode: 'Fixed 16:9', source: 'https://example.com/spec', width: 100, depth: 80, height: 60, horizontalFov: 90, teleHorizontalFov: 60, onePersonDistance: 3, twoPersonDistance: 5, images: { top: image, thumbnail: image } };
         assert.equal((await request('/api/admin/cameras', camera, false)).status, 401);
@@ -44,6 +46,10 @@ test('private camera drafts persist and validate uploads', async () => {
         const saved = await (await request('/api/admin/cameras')).json();
         assert.equal(saved.cameras.length, 1);
         assert.equal(saved.cameras[0].status, 'draft');
+        const previewHtml = await (await request('/api/admin/editor-preview?camera=' + saved.cameras[0].id)).text();
+        assert.ok(previewHtml.includes('/admin/preview-isolation.js'));
+        assert.ok(previewHtml.includes('/admin/editor-preview.js'));
+        assert.ok(previewHtml.includes('if (false)'));
         assert.deepEqual(saved.cameras[0].imageRoles, ['top', 'thumbnail']);
         assert.equal(saved.cameras[0].images, undefined);
         const detailPath = '/api/admin/cameras/' + saved.cameras[0].id;
@@ -122,6 +128,7 @@ test('private camera drafts persist and validate uploads', async () => {
         const incompleteResponse = await request('/api/admin/cameras', incomplete);
         assert.equal(incompleteResponse.status, 201);
         const incompleteDraft = (await incompleteResponse.json()).camera;
+        assert.equal((await request('/api/admin/editor-preview?camera=' + incompleteDraft.id)).status, 409);
         assert.equal(incompleteDraft.teleHorizontalFov, undefined);
         assert.equal((await request('/api/admin/releases/publish', { expectedToken: releaseList.current.token, cameraIds: [incompleteDraft.id] })).status, 409);
         assert.equal((await request('/api/admin/cameras', { ...camera, teleHorizontalFov: 180 })).status, 400);

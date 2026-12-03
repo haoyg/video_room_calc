@@ -27,6 +27,19 @@ function json(res, status, value) {
 http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
+        if (url.pathname === '/api/admin/editor-preview' && req.method === 'GET') {
+            const token = /(?:^|;\s*)vrd_session=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
+            if (!(sessions.get(token) > Date.now())) return json(res, 401, { error: 'Sign in required.' });
+            const camera = await getCamera(url.searchParams.get('camera'));
+            if (!camera) return json(res, 404, { error: 'Camera not found.' });
+            if (!['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0)) return json(res, 409, { error: 'Complete telephoto horizontal FOV and both framing distances before publishing.' });
+            const html = (await readFile(resolve(root, 'RoomCalculator.html'), 'utf8'))
+                .replace('<head>', '<head><base href="/"><script src="/admin/preview-isolation.js"></script>')
+                .replace("if ('serviceWorker' in navigator)", 'if (false)')
+                .replace('</body>', '<script src="/admin/editor-preview.js"></script></body>');
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+            return res.end(html);
+        }
         if (url.pathname.startsWith('/api/')) {
             res.setHeader('Cache-Control', 'no-store');
             const token = /(?:^|;\s*)vrd_session=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
