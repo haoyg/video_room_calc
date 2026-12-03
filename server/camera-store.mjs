@@ -22,7 +22,14 @@ function validateCamera(data) {
         if (!bytes.length || bytes.length > 2 * 1024 * 1024 || !(image.type === 'image/png' ? png : jpeg)) throw new Error('Each image must be a PNG or JPEG file, up to 2 MB.');
         images[role] = { type: image.type, base64: bytes.toString('base64') };
     }
-    return { brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, images };
+    const framing = {};
+    for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
+        if (data[field] === undefined || data[field] === null || data[field] === '') continue;
+        const limit = field === 'teleHorizontalFov' ? 180 : 1000;
+        if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] <= 0 || data[field] >= limit) throw new Error('Framing parameters must be positive numbers. Telephoto FOV must be below 180 degrees; distances must be below 1000 meters.');
+        framing[field] = data[field];
+    }
+    return { brand: data.brand.trim(), model: data.model.trim(), mode: data.mode.trim(), source: source.href, width: data.width, depth: data.depth, height: data.height, horizontalFov: data.horizontalFov, ...framing, images };
 }
 
 export async function createCamera(data) {

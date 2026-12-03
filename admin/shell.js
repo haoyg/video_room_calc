@@ -166,7 +166,7 @@
     tools.append(button('Refresh', '刷新', () => loadCameras()));
     cameraPanel.append(tools);
     const bulk = node('div', undefined, 'admin-toolbar');
-    bulk.append(button('Select this page', '勾选本页', () => { visibleCameras().forEach(camera => { if (camera.status !== 'archived') selectedCameraIds.add(camera.id); }); renderCameras(); updateSelection(); }), button('Clear selection', '清空勾选', () => { selectedCameraIds.clear(); renderCameras(); updateSelection(); }), button('Review release', '前往发布核对', () => navigate('releases')));
+    bulk.append(button('Select this page', '勾选本页', () => { visibleCameras().forEach(camera => { if (camera.status !== 'archived' && ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0)) selectedCameraIds.add(camera.id); }); renderCameras(); updateSelection(); }), button('Clear selection', '清空勾选', () => { selectedCameraIds.clear(); renderCameras(); updateSelection(); }), button('Review release', '前往发布核对', () => navigate('releases')));
     cameraPanel.append(bulk);
     const cameraBody = table(cameraPanel, [t('Select', '选择'), t('Camera', '摄像机'), t('Specifications', '规格'), t('Status / revision', '状态／修订'), t('Updated', '更新时间'), t('Actions', '操作')]);
     cameraBody.id = 'cameras';
@@ -187,19 +187,20 @@
     }
     function visibleCameras() { const size = Number(pageSize.value); return filteredCameras().slice((cameraPage - 1) * size, cameraPage * size); }
     function cameraRow(camera) {
+        const ready = ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && camera[field] > 0);
         const row = node('tr');
         const checkbox = node('input');
         checkbox.type = 'checkbox';
         checkbox.dataset.cameraId = camera.id;
         checkbox.checked = selectedCameraIds.has(camera.id);
-        checkbox.disabled = camera.status === 'archived';
+        checkbox.disabled = camera.status === 'archived' || !ready;
         checkbox.setAttribute('aria-label', t('Include camera: ', '选择摄像机：') + camera.brand + ' ' + camera.model);
         checkbox.addEventListener('change', () => { if (checkbox.checked) selectedCameraIds.add(camera.id); else selectedCameraIds.delete(camera.id); updateSelection(); });
         cell(row).append(checkbox);
         const identity = cell(row);
         identity.append(node('strong', camera.brand + ' ' + camera.model), node('small', camera.id));
         cell(row, `${camera.horizontalFov}° · ${camera.width} × ${camera.depth} × ${camera.height} mm`).append(node('small', camera.mode));
-        cell(row, `${camera.status === 'archived' ? t('Archived', '已归档') : t('Draft', '草稿')} · r${camera.revision || 1}`);
+        cell(row, `${camera.status === 'archived' ? t('Archived', '已归档') : ready ? t('Ready draft', '资料完整的草稿') : t('Parameters required', '待补齐参数')} · r${camera.revision || 1}`);
         cell(row, formatDate(camera.updatedAt || camera.createdAt));
         const actions = cell(row);
         actions.append(button('Preview', '预览', () => previewCamera(camera.id)), button('Edit', '编辑', () => {

@@ -35,6 +35,10 @@
         <label>Height (mm)<input name="height" type="number" min="0.01" max="10000" step="any" required></label>
         <label>Verified horizontal FOV (degrees)<input name="horizontalFov" type="number" min="0.01" max="179.99" step="any" required></label>
         <p>Use a verified horizontal angle for a fixed picture mode. Do not enter diagonal FOV or PTZ movement range.</p>
+        <label>Telephoto horizontal FOV (degrees)<input name="teleHorizontalFov" type="number" min="0.01" max="179.99" step="any"></label>
+        <label>Single person framing distance (meters)<input name="onePersonDistance" type="number" min="0.001" max="999.999" step="any"></label>
+        <label>Two person framing distance (meters)<input name="twoPersonDistance" type="number" min="0.001" max="999.999" step="any"></label>
+        <p>These fields may be left empty in drafts, but must be verified and completed before publishing. No values are inferred.</p>
         <label>Specification source URL<input name="source" type="url" required maxlength="2000"></label>
         <label>Top view image, PNG or JPEG, up to 2 MB<input name="top" type="file" accept="image/png,image/jpeg" required></label>
         <img id="preview-top" alt="Top view preview" hidden>

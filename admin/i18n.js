@@ -1,5 +1,11 @@
 (() => {
     const translations = {
+        'Telephoto horizontal FOV (degrees)': '远摄水平视场角（度）',
+        'Single person framing distance (meters)': '单人构图距离（米）',
+        'Two person framing distance (meters)': '双人构图距离（米）',
+        'These fields may be left empty in drafts, but must be verified and completed before publishing. No values are inferred.': '草稿可暂不填写这些字段，但发布前必须核验并补齐。系统不会自动推算数值。',
+        'Complete telephoto horizontal FOV and both framing distances before publishing.': '发布前请补齐远摄水平视场角及单人、双人构图距离。',
+        'Framing parameters must be positive numbers. Telephoto FOV must be below 180 degrees; distances must be below 1000 meters.': '构图参数必须为正数。远摄角度须小于 180 度，距离须小于 1000 米。',
         'Archived cameras cannot be published.': '已归档的摄像机不能发布。',
         'Publish selected cameras locally': '将选中的摄像机发布为本地资源版本',
         'Each release contains only the selected cameras. Include every camera required in this resource version.': '每个版本仅包含勾选的摄像机，请勾选此资源版本需要的全部摄像机。',

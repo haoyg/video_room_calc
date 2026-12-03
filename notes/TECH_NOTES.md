@@ -56,6 +56,12 @@ existing bytes. Published snapshots continue to hold their original copies.
 The revision number detects stale saves; unpublished revision history is
 not stored separately by this local adapter.
 
+Camera drafts optionally store `teleHorizontalFov` in degrees and
+`onePersonDistance` / `twoPersonDistance` in meters. New releases require
+all three explicit positive values. Incomplete drafts remain editable and
+are not selectable for release. Old snapshots are still readable. These
+fields do not alter built in camera records or the rendering formulas.
+
 The management shell adds searchable and paginated resource tables,
 archive/restore, image metadata and protected image responses, release
 history, an activity view and a settings view. Archive increments a camera

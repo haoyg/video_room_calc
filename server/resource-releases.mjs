@@ -44,6 +44,7 @@ export async function changeRelease(action, data) {
                 const camera = await getCamera(id);
                 if (!camera) throw new Error('Camera not found.');
                 if (camera.status === 'archived') throw new Error('Archived cameras cannot be published.');
+                if (!['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance'].every(field => typeof camera[field] === 'number' && Number.isFinite(camera[field]) && camera[field] > 0)) throw new Error('Complete telephoto horizontal FOV and both framing distances before publishing.');
                 if (data.cameraRevisions && data.cameraRevisions[id] !== (camera.revision || 1)) throw new Error('Selected camera changed. Refresh and select it again.');
                 cameras.push(camera);
             }

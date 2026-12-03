@@ -199,6 +199,8 @@ async function previewCamera(id, releaseId) {
         document.getElementById('saved-context').textContent = releaseId ? window.VRDAdminText('Saved snapshot: ', '已保存快照：') + releaseId : window.VRDAdminText('Camera draft', '摄像机草稿');
         document.getElementById('saved-title').textContent = camera.brand + ' ' + camera.model;
         document.getElementById('saved-specifications').textContent = window.VRDAdminText(`${camera.width} × ${camera.depth} × ${camera.height} mm (width × depth × height). ${camera.horizontalFov}° horizontal. Mode: ${camera.mode}.`, `${camera.width} × ${camera.depth} × ${camera.height} 毫米（宽 × 深 × 高）。水平视场角 ${camera.horizontalFov}°。模式：${camera.mode}。`);
+        const missing = window.VRDAdminText('Not provided', '未填写');
+        document.getElementById('saved-specifications').textContent += window.VRDAdminText(` Telephoto HFOV: ${camera.teleHorizontalFov ?? missing}°. Framing distances: ${camera.onePersonDistance ?? missing} m / ${camera.twoPersonDistance ?? missing} m.`, ` 远摄水平角：${camera.teleHorizontalFov ?? missing}°。构图距离：${camera.onePersonDistance ?? missing} 米／${camera.twoPersonDistance ?? missing} 米。`);
         document.getElementById('saved-source').textContent = window.VRDAdminText('Specification source: ', '规格来源：') + camera.source;
         for (const role of ['top', 'thumbnail']) {
             const image = camera.images[role];
@@ -235,7 +237,7 @@ async function editCamera(id) {
         if (session.hidden) return;
         resetCameraForm();
         editingCamera = data.camera;
-        for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov']) cameraForm.elements[field].value = editingCamera[field];
+        for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) cameraForm.elements[field].value = editingCamera[field] ?? '';
         for (const role of ['top', 'thumbnail']) {
             cameraForm.elements[role].required = false;
             const image = editingCamera.images[role];
@@ -285,6 +287,10 @@ cameraForm.addEventListener('submit', async event => {
     try {
         const data = Object.fromEntries(new FormData(cameraForm));
         for (const field of ['width', 'depth', 'height', 'horizontalFov']) data[field] = Number(data[field]);
+        for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
+            if (data[field] === '') delete data[field];
+            else data[field] = Number(data[field]);
+        }
         data.images = {};
         for (const role of ['top', 'thumbnail']) { data.images[role] = data[role]?.size ? await encodeImage(data[role]) : editingCamera?.images[role]; delete data[role]; }
         const path = editingCamera ? '/api/admin/cameras/' + encodeURIComponent(editingCamera.id) + '/update' : '/api/admin/cameras';
