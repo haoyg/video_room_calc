@@ -10,6 +10,23 @@ li { padding: 12px 0; overflow-wrap: anywhere; }
 li input[type="checkbox"] { display: inline-block; width: auto; margin: 0 8px 0 0; }
 
 .resource-admin { padding: 47px 0 0; }
+.resource-admin .button {
+  background: var(--mds-color-theme-background-solid-secondary-normal);
+  color: var(--mds-color-theme-text-accent-normal);
+  border: 1px solid var(--mds-color-theme-outline-input-normal);
+}
+.resource-admin .button:hover:not(:disabled) { background: var(--mds-color-theme-background-solid-secondary-normal); border-color: var(--mds-color-theme-text-accent-normal); }
+.resource-admin .button:active:not(:disabled) { background: var(--mds-color-theme-background-solid-secondary-normal); }
+.resource-admin .button:is([type="submit"], #publish-resources, .admin-primary) {
+  background: var(--mds-color-theme-button-accent-normal, #1170cf);
+  color: #ffffff;
+  border-color: transparent;
+}
+.resource-admin .button:is([type="submit"], #publish-resources, .admin-primary):hover:not(:disabled) { background: var(--mds-color-theme-button-accent-hover, #0353a8); }
+.resource-admin .button:is([type="submit"], #publish-resources, .admin-primary):active:not(:disabled) { background: #0353a8; }
+.resource-admin .button:disabled { background: var(--mds-color-theme-background-input-disabled); color: var(--mds-color-theme-text-secondary-normal); border-color: var(--mds-color-theme-outline-secondary-normal); }
+.resource-admin .admin-nav .button { background: transparent; color: var(--mds-color-theme-text-primary-normal); border-color: transparent; }
+.resource-admin .admin-nav .button[aria-current="page"] { background: var(--mds-color-theme-background-solid-secondary-normal); color: var(--mds-color-theme-text-accent-normal); border-left-color: var(--mds-color-theme-text-accent-normal); }
 .resource-admin main { max-width: none; padding: 0; border: 0; background: transparent; }
 .resource-admin .ContainerHeader { gap: 12px; }
 .resource-admin .ContainerHeader h1 { margin-right: auto; }

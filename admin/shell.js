@@ -166,7 +166,9 @@
     const deviceType = field(tools, 'Device type', '设备类型', select([['', t('All types', '全部类型')], ...Object.entries(typeLabels).map(([value, labels]) => [value, t(...labels)])]));
     const state = field(tools, 'Status', '状态', select([['draft', t('Active drafts', '使用中的草稿')], ['archived', t('Archived', '已归档')], ['', t('All statuses', '全部状态')]]));
     const sort = field(tools, 'Sort', '排序', select([['latest', t('Recently updated', '最近更新')], ['model', t('Model', '型号')], ['brand', t('Brand', '品牌')]]));
-    tools.append(button('New device', '新增设备', () => { if (navigate('editor')) { resetCameraForm(); dirty = false; cancel.hidden = false; } }));
+    const newDevice = button('New device', '新增设备', () => { if (navigate('editor')) { resetCameraForm(); dirty = false; cancel.hidden = false; } });
+    newDevice.classList.add('admin-primary');
+    tools.append(newDevice);
     tools.append(button('Refresh', '刷新', () => loadCameras()));
     cameraPanel.append(tools);
     const bulk = node('div', undefined, 'admin-toolbar');

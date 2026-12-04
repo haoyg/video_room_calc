@@ -1,5 +1,11 @@
 # HTML Structure & CSS Organization
 
+Administration buttons use Momentum accent blue for sign in, form submission
+and resource publication. Secondary actions use the existing surface,
+outline and accent text tokens. Navigation stays neutral with an accent
+selection marker. These overrides are scoped to `.resource-admin` and do
+not change the public editor's buttons.
+
 The resource administration page at `admin/index.html` loads the same
 Momentum tokens, `style.css` and `js/theme.js` as the editor. Buttons use
 the existing `.button` class. Its own stylesheet contains page layout only
