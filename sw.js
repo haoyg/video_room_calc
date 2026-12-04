@@ -27,6 +27,7 @@ const PRECACHE_ASSETS = [
   './js/konva.min.js',
   './js/constants.js',
   './js/roomcalc.js',
+  './js/design-brief.js',
   './js/templates.js',
   './js/idbStorage.js',
   './js/undoApply.js',
