@@ -20,6 +20,7 @@ const PRECACHE_ASSETS = [
   './manifest.json',
   './js/version.js',
   './js/theme.js',
+  './js/published-devices.js',
   './js/uiLanguage.js',
   './js/uiLanguageExtra.js',
   './js/purify.min.js',
@@ -119,6 +120,18 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
   if (url.origin !== self.location.origin) {
+    return;
+  }
+  if (url.pathname.endsWith('/js/published-catalog-data.js')) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(event.request);
+        if (response.ok) await (await caches.open(CACHE_NAME)).put(event.request, response.clone());
+        return response.ok ? response : (await caches.match(event.request)) || response;
+      } catch {
+        return (await caches.match(event.request)) || new Response('window.VRCPublishedCatalog={schemaVersion:1,releaseId:null,devices:[],activeIds:[]};', { headers: { 'Content-Type': 'text/javascript' } });
+      }
+    })());
     return;
   }
 

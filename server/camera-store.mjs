@@ -32,7 +32,12 @@ function validateCamera(data) {
         if (typeof data[field] !== 'number' || !Number.isFinite(data[field]) || data[field] <= 0 || data[field] >= limit) throw new Error('Framing parameters must be positive numbers. Telephoto FOV must be below 180 degrees; distances must be below 1000 meters.');
         framing[field] = data[field];
     }
-    return { deviceType, hasCamera, brand: data.brand.trim(), model: data.model.trim(), mode: hasCamera ? data.mode.trim() : '', source: source.href, width: data.width, depth: data.depth, height: data.height, ...(hasCamera ? { horizontalFov: data.horizontalFov, ...framing } : {}), images };
+    const displayFields = {};
+    if (deviceType === 'display' && data.diagonalInches !== undefined && data.diagonalInches !== '') {
+        if (typeof data.diagonalInches !== 'number' || !Number.isFinite(data.diagonalInches) || data.diagonalInches <= 0 || data.diagonalInches > 1000) throw new Error('Display diagonal must be positive inches, up to 1000.');
+        displayFields.diagonalInches = data.diagonalInches;
+    }
+    return { deviceType, hasCamera, brand: data.brand.trim(), model: data.model.trim(), mode: hasCamera ? data.mode.trim() : '', source: source.href, width: data.width, depth: data.depth, height: data.height, ...displayFields, ...(hasCamera ? { horizontalFov: data.horizontalFov, ...framing } : {}), images };
 }
 
 export async function createCamera(data) {

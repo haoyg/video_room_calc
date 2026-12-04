@@ -8555,6 +8555,7 @@ function expandVideoDeviceArray() {
 }
 
 
+VRC.publishedDevices?.register();
 creatArrayKeysTypes();
 
 function createRoomId() {
@@ -26887,6 +26888,7 @@ function createEquipmentMenu() {
     createItemsOnMenu('desktopMenuContainer', desktopMenu);
 
     createItemsOnMenu('codecSwitchMenuContainer', codecSwitchMenu);
+    VRC.publishedDevices?.renderMenu();
 
 }
 
@@ -34506,6 +34508,11 @@ function exportRoomObjToWorkspace() {
     });
 
     (wdBuckets.displays || []).forEach((item) => {
+
+        if (!(item.data_deviceid in workspaceKey)) {
+            workspaceObjItemPush(item);
+            return;
+        }
 
         let displayRatio = 0.995;
 

@@ -220,6 +220,8 @@ const imageUrls = new Map();
 function updateDeviceFields() {
     const type = cameraForm.elements.deviceType.value;
     document.getElementById('has-camera-field').hidden = type !== 'videoEndpoint';
+    document.getElementById('display-diagonal-field').hidden = type !== 'display';
+    cameraForm.elements.diagonalInches.disabled = type !== 'display';
     const hasCamera = type === 'camera' || (type === 'videoEndpoint' && cameraForm.elements.hasCamera.checked);
     cameraForm.querySelectorAll('[data-camera-only]').forEach(element => { element.hidden = !hasCamera; });
     for (const name of ['mode', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
@@ -260,7 +262,7 @@ async function editCamera(id) {
         cameraForm.elements.deviceType.disabled = true;
         cameraForm.elements.hasCamera.checked = editingCamera.hasCamera === true;
         updateDeviceFields();
-        for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) cameraForm.elements[field].value = editingCamera[field] ?? '';
+        for (const field of ['brand', 'model', 'mode', 'source', 'width', 'depth', 'height', 'horizontalFov', 'teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance', 'diagonalInches']) cameraForm.elements[field].value = editingCamera[field] ?? '';
         for (const role of ['top', 'thumbnail']) {
             cameraForm.elements[role].required = false;
             const image = editingCamera.images[role];
@@ -313,7 +315,7 @@ cameraForm.addEventListener('submit', async event => {
         data.hasCamera = data.deviceType === 'camera' || (data.deviceType === 'videoEndpoint' && cameraForm.elements.hasCamera.checked);
         for (const field of ['width', 'depth', 'height']) data[field] = Number(data[field]);
         if (data.hasCamera) data.horizontalFov = Number(data.horizontalFov);
-        for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance']) {
+        for (const field of ['teleHorizontalFov', 'onePersonDistance', 'twoPersonDistance', 'diagonalInches']) {
             if (data[field] === '' || data[field] === undefined) delete data[field];
             else data[field] = Number(data[field]);
         }

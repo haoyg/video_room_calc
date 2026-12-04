@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createCamera, listCameras, getCamera, updateCamera, setCameraArchived } from './camera-store.mjs';
-import { listReleases, changeRelease, getRelease } from './resource-releases.mjs';
+import { listReleases, changeRelease, getRelease, committedReleaseIds } from './resource-releases.mjs';
 import { recordActivity, listActivity } from './activity-store.mjs';
+import { publishedCatalog } from './published-catalog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const password = process.env.VRD_ADMIN_PASSWORD;
@@ -27,6 +28,19 @@ function json(res, status, value) {
 http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, origin);
+        if (req.method === 'GET' && url.pathname === '/js/published-catalog-data.js') {
+            const catalog = await publishedCatalog();
+            res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+            return res.end('window.VRCPublishedCatalog=' + JSON.stringify(catalog).replace(/</g, '\\u003c') + ';');
+        }
+        if (req.method === 'GET' && url.pathname.startsWith('/api/catalog/releases/')) {
+            const match = /^\/api\/catalog\/releases\/(release_[a-f0-9-]{36})\/images\/(vrd_[a-f0-9-]{36})\/(top|thumbnail)$/.exec(url.pathname);
+            const release = match && (await committedReleaseIds()).includes(match[1]) ? await getRelease(match[1]) : null;
+            const image = release?.cameras.find(device => device.id === match[2])?.images[match[3]];
+            if (!image) return json(res, 404, { error: 'Not found.' });
+            res.writeHead(200, { 'Content-Type': image.type, 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+            return res.end(Buffer.from(image.base64, 'base64'));
+        }
         url.pathname = url.pathname.replace(/^\/api\/admin\/devices(?=\/|$)/, '/api/admin/cameras');
         if (url.pathname === '/api/admin/editor-preview' && req.method === 'GET') {
             const token = /(?:^|;\s*)vrd_session=([a-f0-9]+)/.exec(req.headers.cookie || '')?.[1];
@@ -164,7 +178,7 @@ http.createServer(async (req, res) => {
         }
         if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: 'Method not allowed.' });
         const pathname = decodeURIComponent(url.pathname);
-        const relative = pathname === '/admin' || pathname === '/admin/' ? 'admin/index.html' : pathname.slice(1);
+        const relative = pathname === '/' ? 'RoomCalculator.html' : pathname === '/admin' || pathname === '/admin/' ? 'admin/index.html' : pathname.slice(1);
         const allowed = ['RoomCalculator.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js'];
         if (!allowed.includes(relative) && !['assets/', 'js/', 'admin/'].some(prefix => relative.startsWith(prefix))) return json(res, 404, { error: 'Not found.' });
         const file = resolve(root, relative);

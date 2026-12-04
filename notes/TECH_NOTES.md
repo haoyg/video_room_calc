@@ -40,13 +40,14 @@ atomically after snapshot verification. A filesystem lock and current token
 reject concurrent or stale writes. A crash can leave `publish.lock` behind;
 an operator must confirm no server operation remains before removing it.
 The token prevents an old browser tab from replacing a newer selection.
-These snapshots are not yet integrated with the public editor or deployment.
+The local editor now reads committed snapshots through a catalogue adapter.
+Public deployment is still separate and has not been performed.
 Administrators explicitly select the cameras for each complete resource
 snapshot. Unselected drafts are excluded. The page shows the selected count
 and blocks empty selections. Changed draft revisions are deselected on
 refresh, and the API rejects a supplied stale camera revision before creating
 a snapshot. This selection does not merge cameras from the prior release.
-There is no production resource release or editor coverage preview yet.
+Production storage and deployment remain pending.
 Each historical release can be inspected in the administration page. Its
 camera list and individual image previews are read from the verified snapshot,
 not from the current draft files. Both endpoints require administrator
@@ -56,8 +57,8 @@ Saved drafts can be opened in the administration page to inspect stored
 dimensions, picture mode, source and both uploaded images. The detail API
 requires an administrator session and returns no public image URL.
 This is an image and specification preview, not the editor coverage preview.
-Coverage integration remains pending a decision on missing telephoto and
-framing distance parameters. No defaults are inferred for those parameters.
+Coverage preview requires explicit telephoto and framing distance parameters.
+No defaults are inferred for those parameters.
 Drafts do not change the editor catalogue or any calculation.
 Draft editing reuses the camera form and preserves the stable device ID.
 Each save increments `revision`, with legacy records treated as revision 1.
@@ -106,7 +107,36 @@ The editor baseline is commit `50925ba`. Its catalogue is registered by
 populates `allDeviceTypes`, `idKeyObj` and `keyIdObj`. Image rendering resolves
 filenames under `assets/images/`. Room files use `buildRoomObjJsonPayload()`
 and `importJson()`. Existing share codes must retain their original meaning.
-No calculation or catalogue registration code is changed in this increment.
+The adapter registers published revisions immediately before that existing
+registration call. Built in entries and calculation formulas are unchanged.
+
+## Published catalogue adapter
+
+`server/published-catalog.mjs` exposes only committed release snapshots through
+`/js/published-catalog-data.js`. Drafts are excluded. Current snapshot entries
+appear under Published devices using the existing equipment card styles and
+drag handlers. Historical revisions stay registered so saved room IDs and
+share codes keep their original parameters after an edit or rollback.
+Revision IDs omit UUID hyphens because the existing menu parses IDs with a
+hyphen delimiter. Private `catalog-keys.json` allocates unused two-letter
+share codes and must be backed up with the resource directory. This remains
+a local single-server storage adapter, not a multi-worker production database.
+
+Displays optionally store manually entered `diagonalInches`. A display without
+that value remains available in administration for information/image preview
+but is excluded from the editor catalogue. Valid values pass to the original
+display renderer. No diagonal or coverage parameter is inferred. Microphones
+and speakers currently add physical objects only, without invented coverage.
+Devices absent from Cisco Workspace Designer mappings use the existing custom
+object export fallback. Their vendor-specific 3D models are not provided.
+
+The checked-in catalogue data file is empty for standalone static use.
+`node scripts/build-static.mjs --with-published-resources` explicitly packages
+the current catalogue and its historical revision images into static assets.
+The default build excludes managed resources. Both builds exclude the admin
+surface, server, credentials and private storage. Building is not deployment.
+The service worker fetches catalogue data from the network first and retains
+a fallback copy. Reload is required to adopt a newly selected local release.
 
 A running log of architectural debt, known workarounds, and refactor goals.
 Future AI sessions and developers can use this to remember WHY

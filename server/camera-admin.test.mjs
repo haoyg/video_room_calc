@@ -62,6 +62,19 @@ test('private camera drafts persist and validate uploads', async () => {
         const first = await (await request('/api/admin/releases/publish', { expectedToken: null, cameraIds: [saved.cameras[0].id] })).json();
         assert.ok(first.current.token);
         assert.equal(first.release.cameraCount, 1);
+        async function catalogue() {
+            const response = await request('/js/published-catalog-data.js', null, false);
+            assert.equal(response.status, 200);
+            return JSON.parse((await response.text()).replace(/^window\.VRCPublishedCatalog=/, '').replace(/;$/, ''));
+        }
+        const initialCatalogue = await catalogue();
+        const initialDevice = initialCatalogue.devices[0];
+        assert.equal(initialCatalogue.activeIds.length, 1);
+        assert.equal(initialDevice.onePersonDistance, 3);
+        assert.equal(initialDevice.teleHorizontalFOV, 60);
+        const imageUrl = new URL('/assets/images/' + initialDevice.topImage, origin);
+        const releasedImage = await request(imageUrl.pathname, null, false);
+        assert.equal(releasedImage.status, 200);
         assert.equal((await request('/api/admin/releases/publish', { expectedToken: null, cameraIds: [saved.cameras[0].id] })).status, 409);
         assert.equal((await request('/api/admin/releases/publish', { expectedToken: first.current.token, cameraIds: [] })).status, 409);
         const added = await (await request('/api/admin/cameras', { ...camera, model: 'Second camera' })).json();
@@ -72,6 +85,10 @@ test('private camera drafts persist and validate uploads', async () => {
         const rollback = await (await request('/api/admin/releases/rollback', { expectedToken: second.current.token, targetId: first.current.releaseId })).json();
         assert.equal(rollback.current.releaseId, first.current.releaseId);
         assert.equal(rollback.release.cameraCount, 1);
+        const rolledCatalogue = await catalogue();
+        assert.equal(rolledCatalogue.activeIds.length, 1);
+        assert.equal(rolledCatalogue.devices.find(device => device.id === initialDevice.id).key, initialDevice.key);
+        assert.equal(rolledCatalogue.devices.length, 2);
         const releasePath = '/api/admin/releases/' + first.current.releaseId;
         assert.equal((await request(releasePath, null, false)).status, 401);
         const snapshot = await (await request(releasePath)).json();
@@ -94,6 +111,7 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.deepEqual((await (await request(detailPath)).json()).camera.images, camera.images);
         assert.equal((await (await request(snapshotCameraPath)).json()).camera.horizontalFov, 90);
         assert.equal((await (await request(detailPath)).json()).camera.horizontalFov, 74);
+        assert.equal((await catalogue()).devices.find(device => device.id === initialDevice.id).wideHorizontalFOV, 90);
         for (const path of ['/api/admin/assets', '/api/admin/activity', '/api/admin/settings']) assert.equal((await request(path, null, false)).status, 401);
         const assets = await (await request('/api/admin/assets')).json();
         assert.equal(assets.assets.length, 4);
@@ -158,6 +176,18 @@ test('private camera drafts persist and validate uploads', async () => {
         const genericRelease = await request('/api/admin/releases/publish', { expectedToken: afterRestart.current.token, cameraIds: genericDevices });
         assert.equal(genericRelease.status, 200);
         assert.equal((await genericRelease.json()).release.cameraCount, 4);
+        assert.equal((await catalogue()).activeIds.length, 3);
+        assert.equal((await request('/api/admin/devices', { ...camera, deviceType: 'display', diagonalInches: -1 })).status, 400);
+        const displayResponse = await request('/api/admin/devices', { ...camera, deviceType: 'display', diagonalInches: 55 });
+        assert.equal(displayResponse.status, 201);
+        const display = (await displayResponse.json()).camera;
+        assert.equal(display.diagonalInches, 55);
+        const displayState = await (await request('/api/admin/releases')).json();
+        assert.equal((await request('/api/admin/releases/publish', { expectedToken: displayState.current.token, cameraIds: [display.id] })).status, 200);
+        const displayCatalogue = await catalogue();
+        assert.equal(displayCatalogue.activeIds.length, 1);
+        assert.equal(displayCatalogue.devices.find(device => device.id === displayCatalogue.activeIds[0]).diagonalInches, 55);
+        assert.ok(displayCatalogue.devices.every(device => !device.id.includes('-')));
         assert.equal((await request('/api/admin/devices', { ...camera, deviceType: 'unknown' })).status, 400);
         const endpointResponse = await request('/api/admin/devices', { ...camera, deviceType: 'videoEndpoint', hasCamera: true });
         assert.equal(endpointResponse.status, 201);

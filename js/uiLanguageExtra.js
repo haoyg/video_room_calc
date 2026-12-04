@@ -1,4 +1,5 @@
 window.VRC_UI_ZH = {
+    'Published devices': '已发布设备',
     'Please enter a number 25-100': '请输入 25 至 100 之间的数字',
     'Please enter a number larger than 0.1': '请输入大于 0.1 的数字',
     'Please select two points by dragging the mouse': '请拖动鼠标选择两个点',

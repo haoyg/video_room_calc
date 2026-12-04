@@ -20,6 +20,21 @@ export async function getRelease(id) {
     try { return await readRelease(id); }
     catch (error) { if (error.code === 'ENOENT' || error.message === 'Invalid release.') return null; throw error; }
 }
+export async function committedReleaseIds(pointer = null) {
+    pointer = pointer || await state();
+    if (Array.isArray(pointer.releaseIds)) return pointer.releaseIds;
+    const ids = new Set();
+    const pending = [pointer.releaseId, pointer.previousReleaseId].filter(Boolean);
+    while (pending.length) {
+        const id = pending.pop();
+        if (ids.has(id)) continue;
+        const release = await getRelease(id);
+        if (!release) continue;
+        ids.add(id);
+        if (release.previousReleaseId) pending.push(release.previousReleaseId);
+    }
+    return [...ids];
+}
 function summary({ cameras, ...release }) { return { ...release, cameraCount: cameras.length }; }
 export async function listReleases() {
     await mkdir(directory, { recursive: true });
@@ -55,7 +70,8 @@ export async function changeRelease(action, data) {
         } else {
             release = await readRelease(data.targetId);
         }
-        const current = { token: randomUUID(), releaseId: release.id, previousReleaseId: previous.releaseId, changedAt: new Date().toISOString(), action };
+        const releaseIds = [...new Set([...(await committedReleaseIds(previous)), release.id])];
+        const current = { token: randomUUID(), releaseId: release.id, releaseIds, previousReleaseId: previous.releaseId, changedAt: new Date().toISOString(), action };
         const temporary = resolve(directory, 'current-' + current.token + '.tmp');
         await writeFile(temporary, JSON.stringify(current), { flag: 'wx' });
         await rename(temporary, resolve(directory, 'current.json'));

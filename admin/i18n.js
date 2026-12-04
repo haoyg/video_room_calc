@@ -1,5 +1,7 @@
 (() => {
     const translations = {
+        'Display diagonal (inches)': '显示器对角线（英寸）',
+        'Display diagonal must be positive inches, up to 1000.': '显示器对角线须为正数，单位为英寸，最大 1000。',
         'Device type': '设备类型', 'Camera': '摄像机', 'Video endpoint': '视频终端', 'Microphone': '麦克风', 'Speaker': '扬声器', 'Display': '显示器',
         'Integrated camera': '带摄像机',
         'Device draft': '设备草稿',
