@@ -257,6 +257,11 @@
 
         if (DEVICE_LAYER_FOR_DEVICE_ID[id]) return DEVICE_LAYER_FOR_DEVICE_ID[id];
 
+        const deviceType = this.allDeviceTypes[id]?.deviceType;
+        if (deviceType === 'camera') return LAYER.AV_CMRA;
+        if (deviceType === 'microphone') return LAYER.AV_MICR;
+        if (deviceType === 'speaker') return LAYER.AV_SPKR;
+
         return DEFAULT_LAYER_FOR_GROUP[group] || LAYER.EQPM;
     };
 

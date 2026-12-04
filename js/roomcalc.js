@@ -31138,10 +31138,10 @@ async function exportDxfFile() {
         const id = item && item.data_deviceid;
         const rawLabel = (item && item.data_labelField) || '';
         const userLabel = rawLabel.replace(/{.*?}/g, '').trim();
-        if (DxfBlockLibrary.ALWAYS_LABELLED_DEVICE_IDS.has(id)) {
+        const cat = allDeviceTypes[id];
+        if (cat?.deviceType || DxfBlockLibrary.ALWAYS_LABELLED_DEVICE_IDS.has(id)) {
             if (userLabel) return userLabel;
             if (DXF_DISPLAY_NAME_OVERRIDES[id]) return DXF_DISPLAY_NAME_OVERRIDES[id];
-            const cat = allDeviceTypes[id];
             return (cat && cat.name) || id;
         }
         return userLabel;

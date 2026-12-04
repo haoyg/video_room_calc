@@ -92,6 +92,10 @@ so the file drops cleanly into a real architectural set:
 | `E-AV-IDEN` | 250 (near‑black) | AV labels |
 | `A-ROOM-PATH` | 9 | `pathShape` (arbitrary user paths) |
 
+Published cameras, microphones and speakers use their dedicated AV layers instead of
+the shared editor group defaults. Published devices use the catalogue model
+name when no custom label is supplied.
+
 **Why ACI 250 instead of 7 for "black"?** ACI 7 is officially
 "white/black depending on background", but several DXF viewers —
 notably AutoDesk Viewer — render it as a faint cream/yellow on a light
