@@ -111,7 +111,35 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.deepEqual((await (await request(detailPath)).json()).camera.images, camera.images);
         assert.equal((await (await request(snapshotCameraPath)).json()).camera.horizontalFov, 90);
         assert.equal((await (await request(detailPath)).json()).camera.horizontalFov, 74);
-        assert.equal((await catalogue()).devices.find(device => device.id === initialDevice.id).wideHorizontalFOV, 90);
+        const draftCatalogue = await catalogue();
+        assert.equal(draftCatalogue.devices.find(device => device.id === initialDevice.id).wideHorizontalFOV, 90);
+        assert.ok(!draftCatalogue.devices.some(device => device.wideHorizontalFOV === 74));
+        const revisedResponse = await request('/api/admin/releases/publish', {
+            expectedToken: rollback.current.token,
+            cameraIds: [updated.camera.id],
+            cameraRevisions: { [updated.camera.id]: 2 }
+        });
+        assert.equal(revisedResponse.status, 200);
+        const revised = await revisedResponse.json();
+        const revisedCatalogue = await catalogue();
+        assert.equal(revisedCatalogue.activeIds.length, 1);
+        const active = revisedCatalogue.devices.find(device => device.id === revisedCatalogue.activeIds[0]);
+        assert.equal(active.wideHorizontalFOV, 74);
+        assert.notEqual(active.key, initialDevice.key);
+        assert.deepEqual(revisedCatalogue.devices.find(device => device.key === initialDevice.key), initialDevice);
+        const restoredRelease = await request('/api/admin/releases/rollback', {
+            expectedToken: revised.current.token,
+            targetId: first.current.releaseId
+        });
+        assert.equal(restoredRelease.status, 200);
+        const restoredPointer = (await restoredRelease.json()).current;
+        const restoredCatalogue = await catalogue();
+        assert.deepEqual(restoredCatalogue.activeIds, [initialDevice.id]);
+        assert.deepEqual(restoredCatalogue.devices.find(device => device.key === active.key), active);
+        for (const device of [initialDevice, active]) {
+            const path = new URL('/assets/images/' + device.topImage, origin).pathname;
+            assert.equal((await request(path, null, false)).status, 200);
+        }
         for (const path of ['/api/admin/assets', '/api/admin/activity', '/api/admin/settings']) assert.equal((await request(path, null, false)).status, 401);
         const assets = await (await request('/api/admin/assets')).json();
         assert.equal(assets.assets.length, 4);
@@ -124,7 +152,7 @@ test('private camera drafts persist and validate uploads', async () => {
         const archive = await (await request(detailPath + '/archive', { expectedRevision: 2 })).json();
         assert.equal(archive.camera.status, 'archived');
         assert.equal(archive.camera.revision, 3);
-        assert.equal((await request('/api/admin/releases/publish', { expectedToken: rollback.current.token, cameraIds: [saved.cameras[0].id] })).status, 409);
+        assert.equal((await request('/api/admin/releases/publish', { expectedToken: restoredPointer.token, cameraIds: [saved.cameras[0].id] })).status, 409);
         assert.equal((await (await request(snapshotCameraPath)).json()).camera.status, 'draft');
         assert.equal((await request(detailPath + '/restore', { expectedRevision: 2 })).status, 409);
         const restored = await (await request(detailPath + '/restore', { expectedRevision: 3 })).json();
@@ -137,7 +165,7 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal(settings.publicCatalogueConnected, false);
         assert.equal(settings.storage, 'local-files');
         const releaseList = await (await request('/api/admin/releases')).json();
-        assert.equal(releaseList.releases.length, 2);
+        assert.equal(releaseList.releases.length, 3);
         assert.equal(releaseList.current.releaseId, first.current.releaseId);
         const incomplete = { ...camera, model: 'Incomplete draft' };
         delete incomplete.teleHorizontalFov;
@@ -159,7 +187,8 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal((await (await request(detailPath)).json()).camera.revision, 4);
         const afterRestart = await (await request('/api/admin/releases')).json();
         assert.equal(afterRestart.current.releaseId, first.current.releaseId);
-        assert.equal(afterRestart.releases.length, 2);
+        assert.equal(afterRestart.releases.length, 3);
+        assert.deepEqual((await catalogue()).devices.find(device => device.key === active.key), active);
         const genericDevices = [];
         for (const deviceType of ['videoEndpoint', 'microphone', 'speaker', 'display']) {
             const generic = { ...camera, deviceType, model: 'Test ' + deviceType };
