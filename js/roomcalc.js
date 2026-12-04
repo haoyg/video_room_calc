@@ -25050,6 +25050,7 @@ function disableRoomSettings(disable = true) {
 function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
 
     if (multiUpdateMode) return;
+    VRC.publishedDevices?.renderDetails();
 
     let shape; /* shape is direct from canvas, 'item' is in roomObj JSON. */
 
@@ -25479,6 +25480,7 @@ function updateFormatDetails(eventOrShapeId, updateAutoZvalue = false) {
         itemNameSelect.value = item.data_deviceid;
 
         updateDevicesDropDown(itemNameSelect, item);
+        VRC.publishedDevices?.renderDetails(allDeviceTypes[item.data_deviceid]);
 
 
     } else {

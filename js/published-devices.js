@@ -14,6 +14,23 @@ window.VRC.publishedDevices = {
         }
         for (const device of accepted) groups[device.parentGroup].push(device);
     },
+    renderDetails(device) {
+        document.getElementById('publishedDeviceDetails')?.remove();
+        if (!device?.specificationSource || !device.revision) return;
+        const url = new URL(device.specificationSource, location.href);
+        if (!['http:', 'https:'].includes(url.protocol)) return;
+        const chinese = document.documentElement.lang.startsWith('zh');
+        const details = document.createElement('div');
+        details.id = 'publishedDeviceDetails';
+        details.append(chinese ? '修订版本 ' : 'Revision ', String(device.revision), ' · ');
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = chinese ? '规格来源' : 'Specification source';
+        details.append(link);
+        document.getElementById('itemNameDiv').append(details);
+    },
     renderMenu() {
             const catalog = window.VRCPublishedCatalog;
             const menu = document.getElementById('Cameras');
