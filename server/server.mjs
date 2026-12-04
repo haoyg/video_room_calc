@@ -179,7 +179,7 @@ http.createServer(async (req, res) => {
         if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: 'Method not allowed.' });
         const pathname = decodeURIComponent(url.pathname);
         const relative = pathname === '/' ? 'RoomCalculator.html' : pathname === '/admin' || pathname === '/admin/' ? 'admin/index.html' : pathname.slice(1);
-        const allowed = ['RoomCalculator.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js'];
+        const allowed = ['RoomCalculator.html', 'start.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js'];
         if (!allowed.includes(relative) && !['assets/', 'js/', 'admin/'].some(prefix => relative.startsWith(prefix))) return json(res, 404, { error: 'Not found.' });
         const file = resolve(root, relative);
         if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) return json(res, 404, { error: 'Not found.' });

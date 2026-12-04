@@ -8,7 +8,7 @@ if (dirname(destination) !== resolve(root) || basename(destination) !== 'dist') 
 try { if ((await lstat(destination)).isSymbolicLink()) throw new Error('Release output must not be a symbolic link.'); }
 catch (error) { if (error.code !== 'ENOENT') throw error; }
 const output = await mkdtemp(resolve(root, '.dist-build-'));
-const files = ['RoomCalculator.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js', 'LICENSE', 'FAQ.md', 'RELEASE_NOTES.md'];
+const files = ['RoomCalculator.html', 'start.html', 'faq.html', 'releasenotes.html', 'style.css', 'manifest.json', 'sw.js', 'LICENSE', 'FAQ.md', 'RELEASE_NOTES.md'];
 for (const file of files) await cp(resolve(root, file), resolve(output, file));
 for (const directory of ['js', 'assets']) await cp(resolve(root, directory), resolve(output, directory), { recursive: true });
 await writeFile(resolve(output, 'index.html'), await readFile(resolve(root, 'RoomCalculator.html')));
