@@ -44,7 +44,7 @@ async function buildCatalog() {
             if (devices.has(id)) continue;
             const parentGroup = ['microphone', 'speaker'].includes(type) ? 'microphones' : type === 'display' ? 'displays' : 'videoDevices';
             const imageBase = '../../api/catalog/releases/' + release.id + '/images/' + source.id + '/';
-            devices.set(id, { id, key: keys[id], name: source.brand + ' ' + source.model, deviceType: type, revision: source.revision || 1, parentGroup, cameraOnly: type === 'camera', width: source.width, depth: source.depth, height: source.height, topImage: imageBase + 'top', frontImage: imageBase + 'thumbnail', ...(type === 'display' ? { diagonalInches: source.diagonalInches } : {}), ...(hasCamera ? { wideHorizontalFOV: source.horizontalFov, teleHorizontalFOV: source.teleHorizontalFov, onePersonDistance: source.onePersonDistance, twoPersonDistance: source.twoPersonDistance } : {}) });
+            devices.set(id, { id, key: keys[id], name: source.brand + ' ' + source.model, brand: source.brand, model: source.model, specificationSource: source.source, deviceType: type, revision: source.revision || 1, parentGroup, cameraOnly: type === 'camera', width: source.width, depth: source.depth, height: source.height, topImage: imageBase + 'top', frontImage: imageBase + 'thumbnail', ...(type === 'display' ? { diagonalInches: source.diagonalInches } : {}), ...(hasCamera ? { wideHorizontalFOV: source.horizontalFov, teleHorizontalFOV: source.teleHorizontalFov, onePersonDistance: source.onePersonDistance, twoPersonDistance: source.twoPersonDistance } : {}) });
         }
         if (release.id === current.releaseId) activeIds = releaseIds;
     }

@@ -29,10 +29,10 @@ Implement the first increment as a single-room retrofit:
    specification provenance for a built-in device.
 
 Reuse `buildRoomObjJsonPayload()`, `importJson()` and existing canvas
-capture. The published catalogue currently carries revision IDs and display
-names. Preserve structured manufacturer, model and approved specification
-references when adding report data. A catalogue update must retain those
-details for previous revisions. Keep the administration service private.
+capture. The published catalogue carries revision IDs, manufacturer, model
+and the specification reference stored in each release snapshot. Reports can
+read those fields without contacting the administration service. Keep the
+administration service private.
 
 The first browser acceptance run checks both room copies through their normal
 entry points, compares canvas and report data, and reopens an older room file

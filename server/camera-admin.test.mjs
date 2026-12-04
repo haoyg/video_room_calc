@@ -72,6 +72,9 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal(initialCatalogue.activeIds.length, 1);
         assert.equal(initialDevice.onePersonDistance, 3);
         assert.equal(initialDevice.teleHorizontalFOV, 60);
+        assert.equal(initialDevice.brand, camera.brand);
+        assert.equal(initialDevice.model, camera.model);
+        assert.equal(initialDevice.specificationSource, camera.source);
         const imageUrl = new URL('/assets/images/' + initialDevice.topImage, origin);
         const releasedImage = await request(imageUrl.pathname, null, false);
         assert.equal(releasedImage.status, 200);
@@ -100,7 +103,7 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal((await request(releasePath + '/cameras/' + added.camera.id)).status, 404);
         assert.equal((await request('/api/admin/releases/release_invalid')).status, 404);
         const updatePath = detailPath + '/update';
-        const update = { ...camera, horizontalFov: 74, expectedRevision: 1 };
+        const update = { ...camera, horizontalFov: 74, source: 'https://example.com/revised-spec', expectedRevision: 1 };
         assert.equal((await request(updatePath, update, false)).status, 401);
         assert.equal((await request(updatePath, update, true, 'https://other.example')).status, 403);
         assert.equal((await request(updatePath, { ...update, horizontalFov: 180 })).status, 409);
@@ -125,6 +128,7 @@ test('private camera drafts persist and validate uploads', async () => {
         assert.equal(revisedCatalogue.activeIds.length, 1);
         const active = revisedCatalogue.devices.find(device => device.id === revisedCatalogue.activeIds[0]);
         assert.equal(active.wideHorizontalFOV, 74);
+        assert.equal(active.specificationSource, update.source);
         assert.notEqual(active.key, initialDevice.key);
         assert.deepEqual(revisedCatalogue.devices.find(device => device.key === initialDevice.key), initialDevice);
         const restoredRelease = await request('/api/admin/releases/rollback', {
