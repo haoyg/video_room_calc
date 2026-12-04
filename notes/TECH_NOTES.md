@@ -1,5 +1,48 @@
 # Technical Notes & Refactor Targets
 
+## Multi-brand AV design roadmap
+
+Video Room Designer serves AV integrators, consultants and enterprise IT.
+Design starts with a room and its requirements, then moves through equipment
+placement, engineering review and a versioned design brief. Organize templates
+by room use and capacity. Treat the manufacturer as a device filter and keep
+the existing Cisco catalogue and Workspace Designer exchange available.
+
+Use the existing editor as the project workspace. The room file is the
+editable layout. Its device references resolve to catalogue revisions.
+A design brief is an output of one room state and records its date, units,
+referenced revisions and available specification sources. Keep inventory
+status, such as retained or proposed, distinct from a device model. Associate
+assumptions and open questions with the room or design option. Follow the
+existing file format and URL encoding before extending persistence.
+
+Implement the first increment as a single-room retrofit:
+
+1. Open an example with a display and microphone already placed. Record the
+   measured room dimensions, intended seating and installation constraints.
+2. Place cameras from two manufacturers in separate copies of the room.
+   Inspect placement and the existing coverage overlay. Save and reopen each
+   copy and check that it resolves the same device revision.
+3. Export a one-page design brief from each copy. Include a dimensioned
+   plan view, equipment list, existing coverage overlay, dated revision and
+   questions for site review. Mark fixture data as sample data. Never infer
+   specification provenance for a built-in device.
+
+Reuse `buildRoomObjJsonPayload()`, `importJson()` and existing canvas
+capture. The published catalogue currently carries revision IDs and display
+names. Preserve structured manufacturer, model and approved specification
+references when adding report data. A catalogue update must retain those
+details for previous revisions. Keep the administration service private.
+
+The first browser acceptance run checks both room copies through their normal
+entry points, compares canvas and report data, and reopens an older room file
+and share link. Check that the PDF remains readable at print size, including
+metric or imperial units and missing-source labels. Use actual screenshots
+and exported files as evidence. Add same-room A/B, templates and AI after
+the design brief flow is usable. AI drafts use source citations and editable
+layout data. Coverage rules and any calculation changes require separate
+owner approval.
+
 ## Resource administration, first increment
 
 The administration surface now manages five device types: `camera`,
